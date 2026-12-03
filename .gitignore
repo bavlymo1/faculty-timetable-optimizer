@@ -1,0 +1,33 @@
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Flutter
+.dart_tool/
+build/
+.flutter-plugins
+.flutter-plugins-dependencies
+
+# IDE
+.idea/
+.vscode/
+*.iml
+
+# Environment and credentials
+.env
+.env.*
+!.env.example
+
+# Generated repository snapshots
+repomix-output.xml
+
+# Operating system
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
