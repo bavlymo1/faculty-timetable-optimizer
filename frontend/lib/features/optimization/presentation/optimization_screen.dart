@@ -1,3 +1,6 @@
+import 'dart:math' as math;
+
+import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -10,6 +13,7 @@ import '../../problem_setup/models/problem_models.dart';
 import '../cubit/optimization_cubit.dart';
 import '../cubit/optimization_state.dart';
 import '../models/optimization_models.dart';
+import 'job_history_dialog.dart';
 
 const Problem _emptyProblem = Problem(
   courses: <Course>[],
@@ -230,7 +234,9 @@ class _OptimizationWorkspaceState extends State<_OptimizationWorkspace> {
                         ),
                       ),
                       OutlinedButton.icon(
-                        onPressed: widget.onOpenHistory,
+                        onPressed:
+                            widget.onOpenHistory ??
+                            () => JobHistoryDialog.show(context),
                         icon: const Icon(Icons.history, size: 18),
                         label: const Text('Open Job History'),
                       ),
@@ -239,6 +245,19 @@ class _OptimizationWorkspaceState extends State<_OptimizationWorkspace> {
                 ],
               ),
             ),
+            const SizedBox(height: 16),
+            if (state.activeJobId != null || state.currentJob != null)
+              _LiveJobMonitoringCard(
+                state: state,
+                onCancel: cubit.cancelActiveJob,
+                onViewResults: widget.onViewResults,
+              )
+            else
+              const EmptyStatePanel(
+                icon: Icons.monitor_heart_outlined,
+                title: 'No Active Optimization Job',
+                description: 'Start a Genetic Algorithm, Memetic Algorithm, or Comparison run above, or open a recorded run from Job History.',
+              ),
           ],
         );
       },
@@ -256,6 +275,420 @@ class _OptimizationWorkspaceState extends State<_OptimizationWorkspace> {
     JobStatus.cancelled => (label: 'Cancelled', tone: StatusTone.warning),
     JobStatus.failed => (label: 'Failed', tone: StatusTone.error),
   };
+}
+
+class _LiveJobMonitoringCard extends StatelessWidget {
+  const _LiveJobMonitoringCard({
+    required this.state,
+    required this.onCancel,
+    this.onViewResults,
+  });
+
+  final OptimizationState state;
+  final VoidCallback onCancel;
+  final VoidCallback? onViewResults;
+
+  @override
+  Widget build(BuildContext context) {
+    final job = state.currentJob;
+    final jobId = state.activeJobId ?? job?.jobId ?? '—';
+    final effectiveStatus = state.activeStatus ?? job?.status;
+    final statusInfo = _statusBadgeMeta(effectiveStatus);
+    final progress = job?.progress;
+    final isActive = effectiveStatus?.isActive ?? false;
+    final isCancelling =
+        state.isCancelling || effectiveStatus == JobStatus.cancelling;
+    final isCompare =
+        (job?.algorithm ?? state.mode) == OptimizationMode.compare;
+    final activeAlgoLabel = progress != null
+        ? progress.algorithm.value.toUpperCase()
+        : (job?.algorithm.value.toUpperCase() ??
+              state.mode.value.toUpperCase());
+
+    final genText = progress != null
+        ? '${progress.generation} / ${progress.maxGenerations}'
+        : '0 / ${state.config.maxGenerations}';
+    final evalText = progress != null
+        ? '${progress.fitnessEvaluations} / ${progress.evaluationBudget}'
+        : '0 / ${state.config.evaluationBudget}';
+    final hardText = progress?.fitness != null
+        ? '${progress!.fitness!.hardViolations}'
+        : '—';
+    final softText = progress?.fitness != null
+        ? '${progress!.fitness!.softPenalty}'
+        : '—';
+    final elapsedText = progress != null ? '${progress.elapsedMs} ms' : '—';
+
+    return SectionCard(
+      title: 'Live Job Monitoring',
+      subtitle: 'Job ID: $jobId',
+      trailing: Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          StatusBadge(label: statusInfo.label, tone: statusInfo.tone),
+          if (isActive)
+            OutlinedButton.icon(
+              onPressed: isCancelling ? null : onCancel,
+              icon: const Icon(Icons.stop_circle_outlined, size: 18),
+              label: Text(
+                isCancelling ? 'Cancelling...' : 'Cancel Optimization',
+              ),
+            ),
+          if (state.hasResults)
+            FilledButton.icon(
+              onPressed: onViewResults ?? () {},
+              icon: const Icon(Icons.table_chart_outlined, size: 18),
+              label: const Text('View Detailed Results'),
+            ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (state.transientPollWarning != null) ...[
+            FeedbackBanner(
+              tone: StatusTone.warning,
+              title:
+                  'Polling Interrupted (Retrying #${state.consecutivePollFailures})',
+              message: state.transientPollWarning!,
+            ),
+            const SizedBox(height: 12),
+          ],
+          if (job?.status == JobStatus.failed && job?.error != null) ...[
+            FeedbackBanner(
+              tone: StatusTone.error,
+              title: 'Job Failed (${job!.error!.code})',
+              message: job.error!.message,
+            ),
+            const SizedBox(height: 12),
+          ],
+          if (isCompare) ...[
+            _ComparePhaseStrip(job: job, effectiveStatus: effectiveStatus),
+            const SizedBox(height: 14),
+          ],
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final columns = constraints.maxWidth >= 900
+                  ? 6
+                  : (constraints.maxWidth >= 560 ? 3 : 2);
+              final cardWidth =
+                  (constraints.maxWidth - (columns - 1) * 12) / columns;
+
+              final cards = <Widget>[
+                MetricCard(
+                  label: 'Active Algorithm',
+                  value: activeAlgoLabel,
+                  tone: isActive ? StatusTone.primary : StatusTone.neutral,
+                ),
+                MetricCard(
+                  label: 'Generations',
+                  value: genText,
+                  detail: 'of max limit',
+                ),
+                MetricCard(
+                  label: 'Evaluations',
+                  value: evalText,
+                  detail: 'of budget',
+                ),
+                MetricCard(
+                  label: 'Hard Violations',
+                  value: hardText,
+                  tone: progress?.fitness == null
+                      ? StatusTone.neutral
+                      : (progress!.fitness!.hardViolations == 0
+                            ? StatusTone.success
+                            : StatusTone.error),
+                ),
+                MetricCard(
+                  label: 'Soft Penalty',
+                  value: softText,
+                  tone: progress?.fitness == null
+                      ? StatusTone.neutral
+                      : StatusTone.accent,
+                ),
+                MetricCard(label: 'Elapsed Time', value: elapsedText),
+              ];
+
+              return Wrap(
+                spacing: 12,
+                runSpacing: 12,
+                children: [
+                  for (final card in cards)
+                    SizedBox(width: cardWidth, child: card),
+                ],
+              );
+            },
+          ),
+          const SizedBox(height: 16),
+          _ConvergenceChartPanel(history: progress?.history ?? const []),
+        ],
+      ),
+    );
+  }
+}
+
+class _ComparePhaseStrip extends StatelessWidget {
+  const _ComparePhaseStrip({required this.job, required this.effectiveStatus});
+
+  final Job? job;
+  final JobStatus? effectiveStatus;
+
+  ({String label, StatusTone tone}) _gaPhase() {
+    if (job?.results.ga != null) {
+      return (label: 'Completed', tone: StatusTone.success);
+    }
+    final activeAlgo = job?.progress?.algorithm;
+    if (effectiveStatus == JobStatus.cancelling &&
+        activeAlgo == AlgorithmType.ga) {
+      return (label: 'Cancelling', tone: StatusTone.warning);
+    }
+    if (effectiveStatus == JobStatus.running &&
+        activeAlgo == AlgorithmType.ga) {
+      return (label: 'Active', tone: StatusTone.accent);
+    }
+    if (effectiveStatus == JobStatus.cancelled) {
+      return (label: 'Cancelled', tone: StatusTone.warning);
+    }
+    if (effectiveStatus == JobStatus.failed) {
+      return (label: 'Failed', tone: StatusTone.error);
+    }
+    return (label: 'Queued', tone: StatusTone.neutral);
+  }
+
+  ({String label, StatusTone tone}) _maPhase() {
+    final maResult = job?.results.ma;
+    if (maResult != null) {
+      if (maResult.metrics.stopReason == StopReason.cancelled ||
+          effectiveStatus == JobStatus.cancelled) {
+        return (label: 'Cancelled', tone: StatusTone.warning);
+      }
+      return (label: 'Completed', tone: StatusTone.success);
+    }
+    final activeAlgo = job?.progress?.algorithm;
+    if (effectiveStatus == JobStatus.cancelling &&
+        activeAlgo == AlgorithmType.ma) {
+      return (label: 'Cancelling', tone: StatusTone.warning);
+    }
+    if (effectiveStatus == JobStatus.running &&
+        activeAlgo == AlgorithmType.ma) {
+      return (label: 'Active', tone: StatusTone.accent);
+    }
+    if (effectiveStatus == JobStatus.cancelled) {
+      return (label: 'Cancelled', tone: StatusTone.warning);
+    }
+    if (effectiveStatus == JobStatus.failed) {
+      return (label: 'Failed', tone: StatusTone.error);
+    }
+    return (label: 'Queued', tone: StatusTone.neutral);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ga = _gaPhase();
+    final ma = _maPhase();
+
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: AppColors.surfaceVariant,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Wrap(
+        spacing: 16,
+        runSpacing: 8,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text('GA Phase', style: Theme.of(context).textTheme.titleSmall),
+              const SizedBox(width: 8),
+              StatusBadge(label: ga.label, tone: ga.tone),
+            ],
+          ),
+          const Icon(Icons.arrow_forward, size: 16, color: AppColors.muted),
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text('MA Phase', style: Theme.of(context).textTheme.titleSmall),
+              const SizedBox(width: 8),
+              StatusBadge(label: ma.label, tone: ma.tone),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ConvergenceChartPanel extends StatelessWidget {
+  const _ConvergenceChartPanel({required this.history});
+
+  final List<HistoryPoint> history;
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: AppColors.background,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text('Live Convergence', style: textTheme.titleSmall),
+              ),
+              const _ChartLegendItem(
+                color: AppColors.error,
+                label: 'Hard Violations',
+              ),
+              const SizedBox(width: 12),
+              const _ChartLegendItem(
+                color: AppColors.accent,
+                label: 'Soft Penalty',
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          SizedBox(
+            height: 200,
+            child: history.isEmpty
+                ? Center(
+                    child: Text(
+                      'Waiting for convergence samples...',
+                      style: textTheme.bodySmall,
+                    ),
+                  )
+                : _buildChart(history),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildChart(List<HistoryPoint> points) {
+    final hardSpots = <FlSpot>[
+      for (final p in points)
+        FlSpot(p.generation.toDouble(), p.fitness.hardViolations.toDouble()),
+    ];
+    final softSpots = <FlSpot>[
+      for (final p in points)
+        FlSpot(p.generation.toDouble(), p.fitness.softPenalty.toDouble()),
+    ];
+
+    final minX = points.map((p) => p.generation.toDouble()).reduce(math.min);
+    final rawMaxX = points.map((p) => p.generation.toDouble()).reduce(math.max);
+    final maxX = minX == rawMaxX ? minX + 1 : rawMaxX;
+
+    final rawMaxY = points
+        .map(
+          (p) => math
+              .max(p.fitness.hardViolations, p.fitness.softPenalty)
+              .toDouble(),
+        )
+        .reduce(math.max);
+    final maxY = math.max(1.0, rawMaxY * 1.15);
+    final showDots = points.length <= 20;
+
+    return LineChart(
+      LineChartData(
+        minX: minX,
+        maxX: maxX,
+        minY: 0,
+        maxY: maxY,
+        gridData: FlGridData(
+          show: true,
+          drawVerticalLine: false,
+          getDrawingHorizontalLine: (_) =>
+              const FlLine(color: AppColors.border, strokeWidth: 1),
+        ),
+        borderData: FlBorderData(
+          show: true,
+          border: Border.all(color: AppColors.border),
+        ),
+        titlesData: FlTitlesData(
+          topTitles: const AxisTitles(
+            sideTitles: SideTitles(showTitles: false),
+          ),
+          rightTitles: const AxisTitles(
+            sideTitles: SideTitles(showTitles: false),
+          ),
+          leftTitles: AxisTitles(
+            sideTitles: SideTitles(
+              showTitles: true,
+              reservedSize: 40,
+              getTitlesWidget: (value, meta) => Text(
+                value.toInt().toString(),
+                style: AppTheme.monoSmall.copyWith(color: AppColors.muted),
+              ),
+            ),
+          ),
+          bottomTitles: AxisTitles(
+            sideTitles: SideTitles(
+              showTitles: true,
+              reservedSize: 24,
+              getTitlesWidget: (value, meta) => Text(
+                'G${value.toInt()}',
+                style: AppTheme.monoSmall.copyWith(color: AppColors.muted),
+              ),
+            ),
+          ),
+        ),
+        lineBarsData: [
+          LineChartBarData(
+            spots: hardSpots,
+            color: AppColors.error,
+            barWidth: 2.5,
+            isCurved: false,
+            dotData: FlDotData(show: showDots),
+          ),
+          LineChartBarData(
+            spots: softSpots,
+            color: AppColors.accent,
+            barWidth: 2,
+            isCurved: false,
+            dotData: FlDotData(show: showDots),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ChartLegendItem extends StatelessWidget {
+  const _ChartLegendItem({required this.color, required this.label});
+
+  final Color color;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 10,
+          height: 3,
+          decoration: BoxDecoration(
+            color: color,
+            borderRadius: BorderRadius.circular(2),
+          ),
+        ),
+        const SizedBox(width: 6),
+        Text(label, style: Theme.of(context).textTheme.bodySmall),
+      ],
+    );
+  }
 }
 
 class _ProblemReadinessBanner extends StatelessWidget {
