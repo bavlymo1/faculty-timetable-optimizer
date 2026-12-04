@@ -20,6 +20,7 @@ class OptimizationCubit extends Cubit<OptimizationState> {
   Timer? _pollTimer;
   int _pollSessionToken = 0;
   int _pollRequestSeq = 0;
+  int _openJobSeq = 0;
   bool _pollInFlight = false;
 
   void setMode(OptimizationMode mode) {
@@ -55,6 +56,7 @@ class OptimizationCubit extends Cubit<OptimizationState> {
       return false;
     }
 
+    _openJobSeq++;
     _cancelPollTimer();
     _pollSessionToken++;
 
@@ -124,6 +126,7 @@ class OptimizationCubit extends Cubit<OptimizationState> {
       return;
     }
 
+    _openJobSeq++;
     emit(
       state.copyWith(isCancelling: true, activeStatus: JobStatus.cancelling),
     );
@@ -215,20 +218,17 @@ class OptimizationCubit extends Cubit<OptimizationState> {
   }
 
   Future<bool> openJob(String jobId) async {
-    _cancelPollTimer();
-    final token = ++_pollSessionToken;
-
-    emit(
-      state.copyWith(
-        submissionError: null,
-        transientPollWarning: null,
-        consecutivePollFailures: 0,
-      ),
-    );
+    final openSeq = ++_openJobSeq;
+    if (state.historyError != null) {
+      emit(state.copyWith(historyError: null));
+    }
 
     try {
       final job = await apiClient.getJob(jobId);
-      if (isClosed || token != _pollSessionToken) return false;
+      if (isClosed || openSeq != _openJobSeq) return false;
+
+      _cancelPollTimer();
+      final token = ++_pollSessionToken;
 
       emit(
         state.copyWith(
@@ -249,19 +249,21 @@ class OptimizationCubit extends Cubit<OptimizationState> {
       }
       return true;
     } on ApiException catch (e) {
-      if (isClosed || token != _pollSessionToken) return false;
-      emit(state.copyWith(submissionError: e.message, historyError: e.message));
-      return false;
+      return _handleOpenJobFailure(openSeq, e.message);
     } catch (e) {
-      if (isClosed || token != _pollSessionToken) return false;
-      emit(
-        state.copyWith(
-          submissionError: e.toString(),
-          historyError: e.toString(),
-        ),
-      );
-      return false;
+      return _handleOpenJobFailure(openSeq, e.toString());
     }
+  }
+
+  bool _handleOpenJobFailure(int openSeq, String message) {
+    if (isClosed || openSeq != _openJobSeq) return false;
+    emit(
+      state.copyWith(
+        historyError: message,
+        submissionError: state.hasActiveJob ? state.submissionError : message,
+      ),
+    );
+    return false;
   }
 
   void _schedulePoll(int token, String jobId, Duration delay) {
@@ -390,6 +392,7 @@ class OptimizationCubit extends Cubit<OptimizationState> {
 
   @override
   Future<void> close() {
+    _openJobSeq++;
     _cancelPollTimer();
     _pollSessionToken++;
     return super.close();

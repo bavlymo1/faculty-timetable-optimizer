@@ -422,4 +422,147 @@ void main() {
       findsOneWidget,
     );
   });
+
+  testWidgets(
+    'journey (e): opening missing job from Job History while job_a is running preserves polling until job_a completes and renders in Results',
+    (WidgetTester tester) async {
+      final progressJson = _readJson('test/fixtures/job_progress.json');
+      progressJson['job_id'] = 'job_a';
+      final completedJson = _readJson('test/fixtures/comparison_result.json');
+      completedJson['job_id'] = 'job_a';
+
+      var allowComplete = false;
+      var jobAPollCount = 0;
+
+      final apiClient = ApiClient(
+        baseUrl: 'http://localhost:8000',
+        httpClient: MockClient((request) async {
+          if (request.method == 'GET' && request.url.path == '/api/health') {
+            return http.Response(jsonEncode({'status': 'ok'}), 200);
+          }
+          if (request.method == 'POST' && request.url.path == '/api/compare') {
+            return http.Response(
+              jsonEncode({'job_id': 'job_a', 'status': 'queued'}),
+              202,
+            );
+          }
+          if (request.method == 'GET' && request.url.path == '/api/jobs') {
+            return http.Response(
+              jsonEncode(
+                JobList(
+                  items: [
+                    JobSummary(
+                      jobId: 'job_b',
+                      algorithm: OptimizationMode.ma,
+                      status: JobStatus.completed,
+                      createdAt: DateTime.utc(2026, 12, 4, 9, 0),
+                      startedAt: DateTime.utc(2026, 12, 4, 9, 0),
+                      finishedAt: DateTime.utc(2026, 12, 4, 9, 0, 1),
+                    ),
+                    JobSummary(
+                      jobId: 'job_a',
+                      algorithm: OptimizationMode.compare,
+                      status: JobStatus.running,
+                      createdAt: DateTime.utc(2026, 12, 4, 10, 0),
+                      startedAt: DateTime.utc(2026, 12, 4, 10, 0),
+                      finishedAt: null,
+                    ),
+                  ],
+                  limit: 20,
+                  offset: 0,
+                  total: 2,
+                ).toJson(),
+              ),
+              200,
+            );
+          }
+          if (request.method == 'GET' &&
+              request.url.path == '/api/jobs/job_b') {
+            return http.Response(jsonEncode({'detail': 'Job not found'}), 404);
+          }
+          if (request.method == 'GET' &&
+              request.url.path == '/api/jobs/job_a') {
+            jobAPollCount++;
+            return http.Response(
+              jsonEncode(allowComplete ? completedJson : progressJson),
+              200,
+            );
+          }
+          return http.Response(jsonEncode({'detail': 'Not Found'}), 404);
+        }),
+      );
+
+      await pumpApp(tester, apiClient);
+
+      // Navigate to Optimize, select Compare Both, and start job_a.
+      await tester.tap(find.text('Optimize'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Compare Both'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Start Optimization'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Start Optimization'));
+      await tester.pump();
+      expect(find.text('Job Queued'), findsOneWidget);
+
+      // Advance past first 400ms poll so job_a is running.
+      await tester.pump(const Duration(milliseconds: 450));
+      expect(jobAPollCount, greaterThanOrEqualTo(1));
+      expect(find.text('Job Running'), findsOneWidget);
+      expect(find.text('Live Job Monitoring'), findsOneWidget);
+
+      // Open Job History from top bar while job_a is running.
+      await tester.tap(find.text('History'));
+      await tester.pumpAndSettle();
+      expect(find.text('Job History'), findsOneWidget);
+      expect(find.text('job_b'), findsOneWidget);
+
+      // Tap Open on missing job_b (404) and verify error stays inside dialog.
+      final jobBRow = find.ancestor(
+        of: find.text('job_b'),
+        matching: find.byType(Row),
+      );
+      await tester.tap(
+        find.descendant(of: jobBRow.first, matching: find.text('Open')),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Job History'), findsOneWidget);
+      expect(find.text('Failed to Load Job History'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(Dialog),
+          matching: find.text('Job not found'),
+        ),
+        findsOneWidget,
+      );
+
+      // Close Job History dialog and verify job_a is still running cleanly.
+      await tester.tap(find.byTooltip('Close'));
+      await tester.pumpAndSettle();
+      expect(find.text('Job History'), findsNothing);
+      expect(find.text('Job Running'), findsOneWidget);
+      expect(find.text('Submission Error'), findsNothing);
+
+      // Allow job_a to complete on the next poll interval and verify live update.
+      allowComplete = true;
+      await tester.pump(const Duration(milliseconds: 450));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Completed'), findsWidgets);
+      expect(find.text('Job Running'), findsNothing);
+      expect(find.text('View Detailed Results'), findsOneWidget);
+
+      // Navigate to Results and verify job_a renders.
+      await tester.ensureVisible(find.text('View Detailed Results'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('View Detailed Results'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Optimization Results'), findsOneWidget);
+      expect(find.text('Job job_a'), findsOneWidget);
+      expect(find.text('C1'), findsWidgets);
+      expect(find.text('Course 1'), findsWidgets);
+    },
+  );
 }

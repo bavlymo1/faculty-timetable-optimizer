@@ -721,6 +721,87 @@ void main() {
       await Future<void>.delayed(const Duration(milliseconds: 120));
       expect(getJobCount, 0);
     });
+
+    test('preserves active job polling when openJob fails with 404 for another job', () async {
+      final problem = _sampleProblem();
+      final progressJson = _readJson('test/fixtures/job_progress.json');
+      progressJson['job_id'] = 'job_a';
+      final completedJson = _readJson('test/fixtures/comparison_result.json');
+      completedJson['job_id'] = 'job_a';
+
+      var jobAPollCount = 0;
+      final poll1Done = Completer<void>();
+      final poll2Done = Completer<void>();
+
+      final cubit = OptimizationCubit(
+        apiClient: ApiClient(
+          baseUrl: 'http://localhost:8000',
+          httpClient: MockClient((request) async {
+            if (request.method == 'POST' &&
+                request.url.path == '/api/compare') {
+              return http.Response(
+                jsonEncode({'job_id': 'job_a', 'status': 'queued'}),
+                202,
+              );
+            }
+            if (request.method == 'GET' &&
+                request.url.path == '/api/jobs/job_a') {
+              jobAPollCount++;
+              if (jobAPollCount == 1) {
+                if (!poll1Done.isCompleted) poll1Done.complete();
+                return http.Response(jsonEncode(progressJson), 200);
+              }
+              if (!poll2Done.isCompleted) poll2Done.complete();
+              return http.Response(jsonEncode(completedJson), 200);
+            }
+            if (request.method == 'GET' &&
+                request.url.path == '/api/jobs/missing_job_b') {
+              return http.Response(
+                jsonEncode({'detail': 'Job not found'}),
+                404,
+              );
+            }
+            return http.Response('{}', 404);
+          }),
+        ),
+        pollInterval: const Duration(milliseconds: 400),
+      );
+      addTearDown(cubit.close);
+
+      cubit.setMode(OptimizationMode.compare);
+      final started = await cubit.startRun(
+        problemSnapshot: problem,
+        problemVersion: 1,
+        isProblemValid: true,
+      );
+      expect(started, isTrue);
+      expect(cubit.state.activeJobId, 'job_a');
+      expect(cubit.state.activeStatus, JobStatus.queued);
+
+      // Wait for the first 400ms poll to transition job_a to running.
+      await poll1Done.future;
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      expect(cubit.state.activeJobId, 'job_a');
+      expect(cubit.state.activeStatus, JobStatus.running);
+
+      // Attempt to open a missing job while job_a is actively polling.
+      final opened = await cubit.openJob('missing_job_b');
+      expect(opened, isFalse);
+      expect(cubit.state.historyError, contains('Job not found'));
+      expect(cubit.state.activeJobId, 'job_a');
+      expect(cubit.state.activeStatus, JobStatus.running);
+      expect(cubit.state.submissionError, isNull);
+
+      // Subsequent 400ms poll must still run and advance job_a to completed.
+      await poll2Done.future;
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      expect(jobAPollCount, 2);
+      expect(cubit.state.activeJobId, 'job_a');
+      expect(cubit.state.activeStatus, JobStatus.completed);
+      expect(cubit.state.hasResults, isTrue);
+      expect(cubit.state.currentJob?.results.ga, isNotNull);
+      expect(cubit.state.currentJob?.results.ma, isNotNull);
+    });
   });
 
   group('OptimizationScreen and JobHistoryDialog widget tests', () {
