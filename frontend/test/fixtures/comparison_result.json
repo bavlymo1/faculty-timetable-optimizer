@@ -1,0 +1,288 @@
+{
+  "job_id": "fixture_001",
+  "algorithm": "compare",
+  "status": "completed",
+  "created_at": "2026-12-04T10:00:00Z",
+  "started_at": "2026-12-04T10:00:00Z",
+  "finished_at": "2026-12-04T10:00:01Z",
+  "problem": {
+    "courses": [
+      {
+        "id": "C1",
+        "name": "Course 1",
+        "department": "SE"
+      },
+      {
+        "id": "C2",
+        "name": "Course 2",
+        "department": "IS"
+      }
+    ],
+    "lecturers": [
+      {
+        "id": "L1",
+        "name": "Lecturer 1",
+        "department": "SE"
+      },
+      {
+        "id": "L2",
+        "name": "Lecturer 2",
+        "department": "IS"
+      }
+    ],
+    "rooms": [
+      {
+        "id": "R1",
+        "name": "Room 1"
+      }
+    ],
+    "student_groups": [
+      {
+        "id": "G1",
+        "name": "Group 1",
+        "mandatory_course_ids": [
+          "C1"
+        ]
+      },
+      {
+        "id": "G2",
+        "name": "Group 2",
+        "mandatory_course_ids": [
+          "C2"
+        ]
+      }
+    ],
+    "elective_pairs": [
+      [
+        "C1",
+        "C2"
+      ]
+    ],
+    "requirements_matrix": {
+      "L1": {
+        "C1": 2,
+        "C2": 0
+      },
+      "L2": {
+        "C1": 0,
+        "C2": 2
+      }
+    },
+    "working_schedule": {
+      "days": [
+        "Sunday",
+        "Monday",
+        "Tuesday",
+        "Wednesday",
+        "Thursday"
+      ],
+      "slots": [
+        "09:00",
+        "10:00",
+        "11:00",
+        "12:00",
+        "13:00"
+      ]
+    }
+  },
+  "config": {
+    "population_size": 80,
+    "max_generations": 200,
+    "evaluation_budget": 15000,
+    "crossover_rate": 0.85,
+    "mutation_rate": 0.1,
+    "tournament_size": 3,
+    "elite_count": 2,
+    "seed": 42,
+    "local_search": {
+      "elite_fraction": 0.15,
+      "max_attempts": 10
+    }
+  },
+  "progress": {
+    "algorithm": "ma",
+    "generation": 0,
+    "max_generations": 200,
+    "fitness_evaluations": 80,
+    "evaluation_budget": 15000,
+    "fitness": {
+      "hard_violations": 0,
+      "soft_penalty": 0
+    },
+    "elapsed_ms": 12,
+    "history": [
+      {
+        "generation": 0,
+        "fitness_evaluations": 80,
+        "fitness": {
+          "hard_violations": 0,
+          "soft_penalty": 0
+        },
+        "elapsed_ms": 12
+      }
+    ]
+  },
+  "results": {
+    "ga": {
+      "algorithm": "ga",
+      "feasible": true,
+      "fitness": {
+        "hard_violations": 0,
+        "soft_penalty": 0
+      },
+      "constraint_breakdown": {
+        "lecturer_conflicts": 0,
+        "room_conflicts": 0,
+        "group_conflicts": 0,
+        "elective_overlaps": 0,
+        "student_gaps": 0
+      },
+      "assignments": [
+        {
+          "session_id": "S1",
+          "course_id": "C1",
+          "lecturer_id": "L1",
+          "room_id": "R1",
+          "day": "Sunday",
+          "slot": "09:00",
+          "group_ids": [
+            "G1"
+          ]
+        },
+        {
+          "session_id": "S2",
+          "course_id": "C1",
+          "lecturer_id": "L1",
+          "room_id": "R1",
+          "day": "Sunday",
+          "slot": "10:00",
+          "group_ids": [
+            "G1"
+          ]
+        },
+        {
+          "session_id": "S3",
+          "course_id": "C2",
+          "lecturer_id": "L2",
+          "room_id": "R1",
+          "day": "Monday",
+          "slot": "09:00",
+          "group_ids": [
+            "G2"
+          ]
+        },
+        {
+          "session_id": "S4",
+          "course_id": "C2",
+          "lecturer_id": "L2",
+          "room_id": "R1",
+          "day": "Monday",
+          "slot": "10:00",
+          "group_ids": [
+            "G2"
+          ]
+        }
+      ],
+      "metrics": {
+        "elapsed_ms": 12,
+        "generations": 0,
+        "fitness_evaluations": 80,
+        "seed": 42,
+        "stop_reason": "optimal"
+      },
+      "history": [
+        {
+          "generation": 0,
+          "fitness_evaluations": 80,
+          "fitness": {
+            "hard_violations": 0,
+            "soft_penalty": 0
+          },
+          "elapsed_ms": 12
+        }
+      ],
+      "constraint_details": []
+    },
+    "ma": {
+      "algorithm": "ma",
+      "feasible": true,
+      "fitness": {
+        "hard_violations": 0,
+        "soft_penalty": 0
+      },
+      "constraint_breakdown": {
+        "lecturer_conflicts": 0,
+        "room_conflicts": 0,
+        "group_conflicts": 0,
+        "elective_overlaps": 0,
+        "student_gaps": 0
+      },
+      "assignments": [
+        {
+          "session_id": "S1",
+          "course_id": "C1",
+          "lecturer_id": "L1",
+          "room_id": "R1",
+          "day": "Sunday",
+          "slot": "09:00",
+          "group_ids": [
+            "G1"
+          ]
+        },
+        {
+          "session_id": "S2",
+          "course_id": "C1",
+          "lecturer_id": "L1",
+          "room_id": "R1",
+          "day": "Sunday",
+          "slot": "10:00",
+          "group_ids": [
+            "G1"
+          ]
+        },
+        {
+          "session_id": "S3",
+          "course_id": "C2",
+          "lecturer_id": "L2",
+          "room_id": "R1",
+          "day": "Monday",
+          "slot": "09:00",
+          "group_ids": [
+            "G2"
+          ]
+        },
+        {
+          "session_id": "S4",
+          "course_id": "C2",
+          "lecturer_id": "L2",
+          "room_id": "R1",
+          "day": "Monday",
+          "slot": "10:00",
+          "group_ids": [
+            "G2"
+          ]
+        }
+      ],
+      "metrics": {
+        "elapsed_ms": 12,
+        "generations": 0,
+        "fitness_evaluations": 80,
+        "seed": 42,
+        "stop_reason": "optimal"
+      },
+      "history": [
+        {
+          "generation": 0,
+          "fitness_evaluations": 80,
+          "fitness": {
+            "hard_violations": 0,
+            "soft_penalty": 0
+          },
+          "elapsed_ms": 12
+        }
+      ],
+      "constraint_details": []
+    }
+  },
+  "error": null
+}
