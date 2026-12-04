@@ -10,32 +10,31 @@ import 'optimization_state.dart';
 
 class OptimizationCubit extends Cubit<OptimizationState> {
   OptimizationCubit({
-    required ApiClient apiClient,
-    Duration pollInterval = const Duration(milliseconds: 400),
-  }) : _apiClient = apiClient,
-       _pollInterval = pollInterval,
-       super(const OptimizationState());
+    required this.apiClient,
+    this.pollInterval = const Duration(milliseconds: 400),
+  }) : super(const OptimizationState());
 
-  final ApiClient _apiClient;
-  final Duration _pollInterval;
+  final ApiClient apiClient;
+  final Duration pollInterval;
 
   Timer? _pollTimer;
   int _pollSessionToken = 0;
+  int _pollRequestSeq = 0;
   bool _pollInFlight = false;
 
   void setMode(OptimizationMode mode) {
-    final errors = ConfigValidator.validate(state.config, mode: mode);
+    final errors = ConfigValidator.validate(state.config);
     emit(state.copyWith(mode: mode, configErrors: errors));
   }
 
   void updateConfig(OptimizationConfig config) {
-    final errors = ConfigValidator.validate(config, mode: state.mode);
+    final errors = ConfigValidator.validate(config);
     emit(state.copyWith(config: config, configErrors: errors));
   }
 
   void resetDefaults() {
     const defaults = OptimizationConfig();
-    final errors = ConfigValidator.validate(defaults, mode: state.mode);
+    final errors = ConfigValidator.validate(defaults);
     emit(state.copyWith(config: defaults, configErrors: errors));
   }
 
@@ -44,7 +43,7 @@ class OptimizationCubit extends Cubit<OptimizationState> {
     required int problemVersion,
     required bool isProblemValid,
   }) async {
-    final errors = ConfigValidator.validate(state.config, mode: state.mode);
+    final errors = ConfigValidator.validate(state.config);
     if (errors != state.configErrors) {
       emit(state.copyWith(configErrors: errors));
     }
@@ -72,7 +71,7 @@ class OptimizationCubit extends Cubit<OptimizationState> {
     try {
       final JobAccepted accepted;
       if (state.mode == OptimizationMode.compare) {
-        accepted = await _apiClient.startComparison(
+        accepted = await apiClient.startComparison(
           problem: problemSnapshot,
           config: state.config,
         );
@@ -80,7 +79,7 @@ class OptimizationCubit extends Cubit<OptimizationState> {
         final algorithm = state.mode == OptimizationMode.ga
             ? AlgorithmType.ga
             : AlgorithmType.ma;
-        accepted = await _apiClient.startOptimization(
+        accepted = await apiClient.startOptimization(
           algorithm: algorithm,
           problem: problemSnapshot,
           config: state.config,
@@ -103,7 +102,7 @@ class OptimizationCubit extends Cubit<OptimizationState> {
           consecutivePollFailures: 0,
         ),
       );
-      _schedulePoll(token, accepted.jobId, _pollInterval);
+      _schedulePoll(token, accepted.jobId, pollInterval);
       return true;
     } on ApiException catch (e) {
       if (isClosed) return false;
@@ -130,14 +129,14 @@ class OptimizationCubit extends Cubit<OptimizationState> {
     );
 
     try {
-      final res = await _apiClient.cancelJob(jobId);
+      final res = await apiClient.cancelJob(jobId);
       if (isClosed || state.activeJobId != jobId) return;
 
       if (res.status == JobStatus.cancelled || res.status.isTerminal) {
         _cancelPollTimer();
         final token = ++_pollSessionToken;
         try {
-          final finalJob = await _apiClient.getJob(jobId);
+          final finalJob = await apiClient.getJob(jobId);
           if (isClosed || token != _pollSessionToken) return;
           emit(
             state.copyWith(
@@ -164,7 +163,7 @@ class OptimizationCubit extends Cubit<OptimizationState> {
       if (res.status == JobStatus.cancelling &&
           _pollTimer == null &&
           !_pollInFlight) {
-        _schedulePoll(_pollSessionToken, jobId, _pollInterval);
+        _schedulePoll(_pollSessionToken, jobId, pollInterval);
       }
     } on ApiException catch (e) {
       if (isClosed || state.activeJobId != jobId) return;
@@ -197,7 +196,7 @@ class OptimizationCubit extends Cubit<OptimizationState> {
     emit(state.copyWith(isLoadingHistory: true, historyError: null));
 
     try {
-      final page = await _apiClient.listJobs(limit: limit, offset: offset);
+      final page = await apiClient.listJobs(limit: limit, offset: offset);
       if (isClosed) return;
       emit(
         state.copyWith(
@@ -215,7 +214,7 @@ class OptimizationCubit extends Cubit<OptimizationState> {
     }
   }
 
-  Future<void> openJob(String jobId) async {
+  Future<bool> openJob(String jobId) async {
     _cancelPollTimer();
     final token = ++_pollSessionToken;
 
@@ -228,8 +227,8 @@ class OptimizationCubit extends Cubit<OptimizationState> {
     );
 
     try {
-      final job = await _apiClient.getJob(jobId);
-      if (isClosed || token != _pollSessionToken) return;
+      final job = await apiClient.getJob(jobId);
+      if (isClosed || token != _pollSessionToken) return false;
 
       emit(
         state.copyWith(
@@ -239,20 +238,29 @@ class OptimizationCubit extends Cubit<OptimizationState> {
           submittedProblemVersion: null,
           isCancelling: job.status == JobStatus.cancelling,
           submissionError: null,
+          historyError: null,
           transientPollWarning: null,
           consecutivePollFailures: 0,
         ),
       );
 
       if (job.status.isActive) {
-        _schedulePoll(token, job.jobId, _pollInterval);
+        _schedulePoll(token, job.jobId, pollInterval);
       }
+      return true;
     } on ApiException catch (e) {
-      if (isClosed || token != _pollSessionToken) return;
-      emit(state.copyWith(submissionError: e.message));
+      if (isClosed || token != _pollSessionToken) return false;
+      emit(state.copyWith(submissionError: e.message, historyError: e.message));
+      return false;
     } catch (e) {
-      if (isClosed || token != _pollSessionToken) return;
-      emit(state.copyWith(submissionError: e.toString()));
+      if (isClosed || token != _pollSessionToken) return false;
+      emit(
+        state.copyWith(
+          submissionError: e.toString(),
+          historyError: e.toString(),
+        ),
+      );
+      return false;
     }
   }
 
@@ -271,9 +279,10 @@ class OptimizationCubit extends Cubit<OptimizationState> {
     _pollTimer = null;
     if (isClosed || token != _pollSessionToken) return;
 
+    final requestSeq = ++_pollRequestSeq;
     _pollInFlight = true;
     try {
-      final job = await _apiClient.getJob(jobId);
+      final job = await apiClient.getJob(jobId);
       if (isClosed || token != _pollSessionToken) return;
 
       final bool preserveCancelling =
@@ -332,7 +341,7 @@ class OptimizationCubit extends Cubit<OptimizationState> {
         return;
       }
 
-      _schedulePoll(token, jobId, _pollInterval);
+      _schedulePoll(token, jobId, pollInterval);
     } on ApiException catch (e) {
       if (isClosed || token != _pollSessionToken) return;
 
@@ -342,6 +351,7 @@ class OptimizationCubit extends Cubit<OptimizationState> {
         emit(
           state.copyWith(
             isCancelling: false,
+            activeJobId: state.currentJob == null ? null : state.activeJobId,
             activeStatus: null,
             submissionError: e.message,
             transientPollWarning: null,
@@ -350,40 +360,32 @@ class OptimizationCubit extends Cubit<OptimizationState> {
         return;
       }
 
-      final failures = state.consecutivePollFailures + 1;
-      final baseMs = _pollInterval.inMilliseconds > 0
-          ? _pollInterval.inMilliseconds
-          : 400;
-      final shift = (failures - 1).clamp(0, 10);
-      final backoffMs = math.min(baseMs * (1 << shift), math.max(baseMs, 3200));
-
-      emit(
-        state.copyWith(
-          consecutivePollFailures: failures,
-          transientPollWarning: e.message,
-        ),
-      );
-      _schedulePoll(token, jobId, Duration(milliseconds: backoffMs));
+      _handlePollError(e.message, token, jobId);
     } catch (e) {
       if (isClosed || token != _pollSessionToken) return;
-
-      final failures = state.consecutivePollFailures + 1;
-      final baseMs = _pollInterval.inMilliseconds > 0
-          ? _pollInterval.inMilliseconds
-          : 400;
-      final shift = (failures - 1).clamp(0, 10);
-      final backoffMs = math.min(baseMs * (1 << shift), math.max(baseMs, 3200));
-
-      emit(
-        state.copyWith(
-          consecutivePollFailures: failures,
-          transientPollWarning: e.toString(),
-        ),
-      );
-      _schedulePoll(token, jobId, Duration(milliseconds: backoffMs));
+      _handlePollError(e.toString(), token, jobId);
     } finally {
-      _pollInFlight = false;
+      if (requestSeq == _pollRequestSeq) {
+        _pollInFlight = false;
+      }
     }
+  }
+
+  void _handlePollError(String message, int token, String jobId) {
+    final failures = state.consecutivePollFailures + 1;
+    final baseMs = pollInterval.inMilliseconds > 0
+        ? pollInterval.inMilliseconds
+        : 400;
+    final shift = (failures - 1).clamp(0, 10);
+    final backoffMs = math.min(baseMs * (1 << shift), math.max(baseMs, 3200));
+
+    emit(
+      state.copyWith(
+        consecutivePollFailures: failures,
+        transientPollWarning: message,
+      ),
+    );
+    _schedulePoll(token, jobId, Duration(milliseconds: backoffMs));
   }
 
   @override

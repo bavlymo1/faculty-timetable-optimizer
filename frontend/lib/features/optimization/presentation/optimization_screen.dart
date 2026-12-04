@@ -14,6 +14,7 @@ import '../cubit/optimization_cubit.dart';
 import '../cubit/optimization_state.dart';
 import '../models/optimization_models.dart';
 import 'job_history_dialog.dart';
+import 'job_status_helpers.dart';
 
 const Problem _emptyProblem = Problem(
   courses: <Course>[],
@@ -109,7 +110,7 @@ class _OptimizationWorkspaceState extends State<_OptimizationWorkspace> {
             state.isConfigValid &&
             !_hasParseErrors &&
             !isLocked;
-        final statusInfo = _statusBadgeMeta(state.activeStatus);
+        final statusInfo = jobStatusBadgeMeta(state.activeStatus);
 
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -265,18 +266,6 @@ class _OptimizationWorkspaceState extends State<_OptimizationWorkspace> {
   }
 }
 
-({String label, StatusTone tone}) _statusBadgeMeta(JobStatus? status) {
-  return switch (status) {
-    null => (label: 'Ready', tone: StatusTone.neutral),
-    JobStatus.queued => (label: 'Queued', tone: StatusTone.primary),
-    JobStatus.running => (label: 'Running', tone: StatusTone.accent),
-    JobStatus.cancelling => (label: 'Cancelling', tone: StatusTone.warning),
-    JobStatus.completed => (label: 'Completed', tone: StatusTone.success),
-    JobStatus.cancelled => (label: 'Cancelled', tone: StatusTone.warning),
-    JobStatus.failed => (label: 'Failed', tone: StatusTone.error),
-  };
-}
-
 class _LiveJobMonitoringCard extends StatelessWidget {
   const _LiveJobMonitoringCard({
     required this.state,
@@ -293,7 +282,7 @@ class _LiveJobMonitoringCard extends StatelessWidget {
     final job = state.currentJob;
     final jobId = state.activeJobId ?? job?.jobId ?? '—';
     final effectiveStatus = state.activeStatus ?? job?.status;
-    final statusInfo = _statusBadgeMeta(effectiveStatus);
+    final statusInfo = jobStatusBadgeMeta(effectiveStatus);
     final progress = job?.progress;
     final isActive = effectiveStatus?.isActive ?? false;
     final isCancelling =

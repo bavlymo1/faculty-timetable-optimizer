@@ -289,10 +289,7 @@ class OptimizationConfig {
 }
 
 abstract final class ConfigValidator {
-  static List<ValidationIssue> validate(
-    OptimizationConfig config, {
-    OptimizationMode mode = OptimizationMode.ma,
-  }) {
+  static List<ValidationIssue> validate(OptimizationConfig config) {
     final issues = <ValidationIssue>[];
 
     void checkIntRange(String path, String label, int value, int min, int max) {
@@ -376,8 +373,6 @@ abstract final class ConfigValidator {
     );
     checkIntRange('config.seed', 'Seed', config.seed, 0, 2147483647);
 
-    // Local search fields are part of the contract Config schema regardless of mode.
-    final _ = mode;
     checkDoubleRange(
       'config.local_search.elite_fraction',
       'Local search elite fraction',
@@ -1492,15 +1487,21 @@ class JobAccepted {
 
   factory JobAccepted.fromJson(Object? json, [String path = 'job_accepted']) {
     final map = JsonParse.requireMap(json, path);
+    final status = JobStatus.fromJson(
+      JsonParse.requireField(map, 'status', path),
+      '$path.status',
+    );
+    if (status != JobStatus.queued) {
+      throw FormatException(
+        'JobAccepted status must be "queued" (got "${status.value}") at "$path.status".',
+      );
+    }
     return JobAccepted(
       jobId: JsonParse.requireString(
         JsonParse.requireField(map, 'job_id', path),
         '$path.job_id',
       ),
-      status: JobStatus.fromJson(
-        JsonParse.requireField(map, 'status', path),
-        '$path.status',
-      ),
+      status: status,
     );
   }
 

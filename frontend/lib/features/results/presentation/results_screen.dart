@@ -4,6 +4,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/feedback_state.dart';
 import '../../../core/widgets/status_badge.dart';
 import '../../optimization/models/optimization_models.dart';
+import '../../optimization/presentation/job_status_helpers.dart';
 import 'comparison_tab.dart';
 import 'constraint_analysis_tab.dart';
 import 'results_helpers.dart';
@@ -149,8 +150,8 @@ class _ResultsScreenState extends State<ResultsScreen>
                 mono: false,
               ),
               StatusBadge(
-                label: job.status.value,
-                tone: _jobStatusTone(job.status),
+                label: jobStatusBadgeMeta(job.status).label,
+                tone: jobStatusBadgeMeta(job.status).tone,
               ),
               if (widget.onOpenHistory != null)
                 OutlinedButton.icon(
@@ -343,16 +344,5 @@ class _ResultsScreenState extends State<ResultsScreen>
         },
       ],
     );
-  }
-
-  static StatusTone _jobStatusTone(JobStatus status) {
-    return switch (status) {
-      JobStatus.completed => StatusTone.success,
-      JobStatus.cancelled => StatusTone.warning,
-      JobStatus.failed => StatusTone.error,
-      JobStatus.queued ||
-      JobStatus.running ||
-      JobStatus.cancelling => StatusTone.primary,
-    };
   }
 }

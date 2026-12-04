@@ -74,7 +74,7 @@ class _TimetableTabState extends State<TimetableTab> {
   Set<String> _hardConflictSessionIds() {
     final ids = <String>{};
     for (final detail in widget.result.constraintDetails) {
-      if (isHardConstraint(detail.kind)) {
+      if (detail.kind.isHard) {
         ids.addAll(detail.sessionIds);
       }
     }

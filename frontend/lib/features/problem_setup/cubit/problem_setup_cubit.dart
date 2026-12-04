@@ -241,6 +241,35 @@ class ProblemSetupCubit extends Cubit<ProblemSetupState> {
     );
   }
 
+  bool _validateEntity({
+    required String kind,
+    required String id,
+    required String name,
+    String? department,
+    required Iterable<String> existingIds,
+    String? oldId,
+  }) {
+    if (!ProblemValidator.idPattern.hasMatch(id)) {
+      _emitError(
+        '$kind ID "$id" must match ${ProblemValidator.idPattern.pattern}.',
+      );
+      return false;
+    }
+    if (name.isEmpty || (department != null && department.isEmpty)) {
+      _emitError(
+        department != null
+            ? '$kind name and department must not be empty.'
+            : '$kind name must not be empty.',
+      );
+      return false;
+    }
+    if (id != oldId && existingIds.contains(id)) {
+      _emitError('Duplicate ${kind.toLowerCase()} ID "$id".');
+      return false;
+    }
+    return true;
+  }
+
   // --- Courses CRUD ---
 
   bool addCourse(Course course) {
@@ -249,18 +278,13 @@ class ProblemSetupCubit extends Cubit<ProblemSetupState> {
       name: course.name.trim(),
       department: course.department.trim(),
     );
-    if (!ProblemValidator.idPattern.hasMatch(normalized.id)) {
-      _emitError(
-        'Course ID "${normalized.id}" must match ${ProblemValidator.idPattern.pattern}.',
-      );
-      return false;
-    }
-    if (normalized.name.isEmpty || normalized.department.isEmpty) {
-      _emitError('Course name and department must not be empty.');
-      return false;
-    }
-    if (state.problem.courses.any((c) => c.id == normalized.id)) {
-      _emitError('Duplicate course ID "${normalized.id}".');
+    if (!_validateEntity(
+      kind: 'Course',
+      id: normalized.id,
+      name: normalized.name,
+      department: normalized.department,
+      existingIds: state.problem.courses.map((c) => c.id),
+    )) {
       return false;
     }
 
@@ -294,19 +318,14 @@ class ProblemSetupCubit extends Cubit<ProblemSetupState> {
       name: updated.name.trim(),
       department: updated.department.trim(),
     );
-    if (!ProblemValidator.idPattern.hasMatch(normalized.id)) {
-      _emitError(
-        'Course ID "${normalized.id}" must match ${ProblemValidator.idPattern.pattern}.',
-      );
-      return false;
-    }
-    if (normalized.name.isEmpty || normalized.department.isEmpty) {
-      _emitError('Course name and department must not be empty.');
-      return false;
-    }
-    if (normalized.id != oldId &&
-        state.problem.courses.any((c) => c.id == normalized.id)) {
-      _emitError('Duplicate course ID "${normalized.id}".');
+    if (!_validateEntity(
+      kind: 'Course',
+      id: normalized.id,
+      name: normalized.name,
+      department: normalized.department,
+      existingIds: state.problem.courses.map((c) => c.id),
+      oldId: oldId,
+    )) {
       return false;
     }
 
@@ -406,18 +425,13 @@ class ProblemSetupCubit extends Cubit<ProblemSetupState> {
       name: lecturer.name.trim(),
       department: lecturer.department.trim(),
     );
-    if (!ProblemValidator.idPattern.hasMatch(normalized.id)) {
-      _emitError(
-        'Lecturer ID "${normalized.id}" must match ${ProblemValidator.idPattern.pattern}.',
-      );
-      return false;
-    }
-    if (normalized.name.isEmpty || normalized.department.isEmpty) {
-      _emitError('Lecturer name and department must not be empty.');
-      return false;
-    }
-    if (state.problem.lecturers.any((l) => l.id == normalized.id)) {
-      _emitError('Duplicate lecturer ID "${normalized.id}".');
+    if (!_validateEntity(
+      kind: 'Lecturer',
+      id: normalized.id,
+      name: normalized.name,
+      department: normalized.department,
+      existingIds: state.problem.lecturers.map((l) => l.id),
+    )) {
       return false;
     }
 
@@ -452,19 +466,14 @@ class ProblemSetupCubit extends Cubit<ProblemSetupState> {
       name: updated.name.trim(),
       department: updated.department.trim(),
     );
-    if (!ProblemValidator.idPattern.hasMatch(normalized.id)) {
-      _emitError(
-        'Lecturer ID "${normalized.id}" must match ${ProblemValidator.idPattern.pattern}.',
-      );
-      return false;
-    }
-    if (normalized.name.isEmpty || normalized.department.isEmpty) {
-      _emitError('Lecturer name and department must not be empty.');
-      return false;
-    }
-    if (normalized.id != oldId &&
-        state.problem.lecturers.any((l) => l.id == normalized.id)) {
-      _emitError('Duplicate lecturer ID "${normalized.id}".');
+    if (!_validateEntity(
+      kind: 'Lecturer',
+      id: normalized.id,
+      name: normalized.name,
+      department: normalized.department,
+      existingIds: state.problem.lecturers.map((l) => l.id),
+      oldId: oldId,
+    )) {
       return false;
     }
 
@@ -519,18 +528,12 @@ class ProblemSetupCubit extends Cubit<ProblemSetupState> {
 
   bool addClassroom(Classroom room) {
     final normalized = Classroom(id: room.id.trim(), name: room.name.trim());
-    if (!ProblemValidator.idPattern.hasMatch(normalized.id)) {
-      _emitError(
-        'Classroom ID "${normalized.id}" must match ${ProblemValidator.idPattern.pattern}.',
-      );
-      return false;
-    }
-    if (normalized.name.isEmpty) {
-      _emitError('Classroom name must not be empty.');
-      return false;
-    }
-    if (state.problem.rooms.any((r) => r.id == normalized.id)) {
-      _emitError('Duplicate classroom ID "${normalized.id}".');
+    if (!_validateEntity(
+      kind: 'Classroom',
+      id: normalized.id,
+      name: normalized.name,
+      existingIds: state.problem.rooms.map((r) => r.id),
+    )) {
       return false;
     }
 
@@ -556,19 +559,13 @@ class ProblemSetupCubit extends Cubit<ProblemSetupState> {
       id: updated.id.trim(),
       name: updated.name.trim(),
     );
-    if (!ProblemValidator.idPattern.hasMatch(normalized.id)) {
-      _emitError(
-        'Classroom ID "${normalized.id}" must match ${ProblemValidator.idPattern.pattern}.',
-      );
-      return false;
-    }
-    if (normalized.name.isEmpty) {
-      _emitError('Classroom name must not be empty.');
-      return false;
-    }
-    if (normalized.id != oldId &&
-        state.problem.rooms.any((r) => r.id == normalized.id)) {
-      _emitError('Duplicate classroom ID "${normalized.id}".');
+    if (!_validateEntity(
+      kind: 'Classroom',
+      id: normalized.id,
+      name: normalized.name,
+      existingIds: state.problem.rooms.map((r) => r.id),
+      oldId: oldId,
+    )) {
       return false;
     }
 
@@ -602,18 +599,12 @@ class ProblemSetupCubit extends Cubit<ProblemSetupState> {
         group.mandatoryCourseIds.toSet(),
       ),
     );
-    if (!ProblemValidator.idPattern.hasMatch(normalized.id)) {
-      _emitError(
-        'Group ID "${normalized.id}" must match ${ProblemValidator.idPattern.pattern}.',
-      );
-      return false;
-    }
-    if (normalized.name.isEmpty) {
-      _emitError('Group name must not be empty.');
-      return false;
-    }
-    if (state.problem.studentGroups.any((g) => g.id == normalized.id)) {
-      _emitError('Duplicate student group ID "${normalized.id}".');
+    if (!_validateEntity(
+      kind: 'Group',
+      id: normalized.id,
+      name: normalized.name,
+      existingIds: state.problem.studentGroups.map((g) => g.id),
+    )) {
       return false;
     }
 
@@ -642,19 +633,13 @@ class ProblemSetupCubit extends Cubit<ProblemSetupState> {
         updated.mandatoryCourseIds.toSet(),
       ),
     );
-    if (!ProblemValidator.idPattern.hasMatch(normalized.id)) {
-      _emitError(
-        'Group ID "${normalized.id}" must match ${ProblemValidator.idPattern.pattern}.',
-      );
-      return false;
-    }
-    if (normalized.name.isEmpty) {
-      _emitError('Group name must not be empty.');
-      return false;
-    }
-    if (normalized.id != oldId &&
-        state.problem.studentGroups.any((g) => g.id == normalized.id)) {
-      _emitError('Duplicate student group ID "${normalized.id}".');
+    if (!_validateEntity(
+      kind: 'Group',
+      id: normalized.id,
+      name: normalized.name,
+      existingIds: state.problem.studentGroups.map((g) => g.id),
+      oldId: oldId,
+    )) {
       return false;
     }
 

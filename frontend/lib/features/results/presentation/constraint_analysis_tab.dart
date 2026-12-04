@@ -334,7 +334,7 @@ class _ConstraintDetailsTable extends StatelessWidget {
     ConstraintDetail detail,
     TextTheme textTheme,
   ) {
-    final hard = isHardConstraint(detail.kind);
+    final hard = detail.kind.isHard;
     final resolvedResources = detail.resourceIds
         .map((id) => problemIndex.resolveResourceName(detail.kind, id))
         .join(', ');

@@ -9,6 +9,7 @@ import '../../../core/widgets/status_badge.dart';
 import '../cubit/optimization_cubit.dart';
 import '../cubit/optimization_state.dart';
 import '../models/optimization_models.dart';
+import 'job_status_helpers.dart';
 
 class JobHistoryDialog extends StatefulWidget {
   const JobHistoryDialog({super.key, this.pageSize = 20});
@@ -181,8 +182,9 @@ class _JobHistoryDialogState extends State<JobHistoryDialog> {
               item: item,
               onOpen: () async {
                 final navigator = Navigator.of(context);
-                await cubit.openJob(item.jobId);
-                if (navigator.canPop()) {
+                final opened = await cubit.openJob(item.jobId);
+                if (!context.mounted) return;
+                if (opened && navigator.canPop()) {
                   navigator.pop();
                 }
               },
@@ -210,12 +212,8 @@ class _HistoryRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
-    final badge = _statusBadgeMeta(item.status);
-    final modeLabel = switch (item.algorithm) {
-      OptimizationMode.ga => 'GA',
-      OptimizationMode.ma => 'MA',
-      OptimizationMode.compare => 'COMPARE',
-    };
+    final badge = jobStatusBadgeMeta(item.status);
+    final modeLabel = optimizationModeLabel(item.algorithm);
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
@@ -334,15 +332,4 @@ String _formatUtc(DateTime dt) {
   String two(int n) => n.toString().padLeft(2, '0');
   return '${u.year}-${two(u.month)}-${two(u.day)} '
       '${two(u.hour)}:${two(u.minute)}:${two(u.second)} UTC';
-}
-
-({String label, StatusTone tone}) _statusBadgeMeta(JobStatus status) {
-  return switch (status) {
-    JobStatus.queued => (label: 'Queued', tone: StatusTone.primary),
-    JobStatus.running => (label: 'Running', tone: StatusTone.accent),
-    JobStatus.cancelling => (label: 'Cancelling', tone: StatusTone.warning),
-    JobStatus.completed => (label: 'Completed', tone: StatusTone.success),
-    JobStatus.cancelled => (label: 'Cancelled', tone: StatusTone.warning),
-    JobStatus.failed => (label: 'Failed', tone: StatusTone.error),
-  };
 }

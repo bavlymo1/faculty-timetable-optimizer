@@ -48,20 +48,14 @@ void main() {
       expect(req.algorithm, AlgorithmType.ga);
       expect(req.toJson(), equals(raw));
       expect(ProblemValidator.validate(req.problem).valid, isTrue);
-      expect(
-        ConfigValidator.validate(req.config, mode: OptimizationMode.ga),
-        isEmpty,
-      );
+      expect(ConfigValidator.validate(req.config), isEmpty);
     });
 
     test('comparison_request.json', () {
       final raw = _readJson('test/fixtures/comparison_request.json');
       final req = CompareRequest.fromJson(raw);
       expect(req.toJson(), equals(raw));
-      expect(
-        ConfigValidator.validate(req.config, mode: OptimizationMode.compare),
-        isEmpty,
-      );
+      expect(ConfigValidator.validate(req.config), isEmpty);
     });
 
     test('job_accepted.json', () {
@@ -72,6 +66,14 @@ void main() {
       expect(accepted.status.isActive, isTrue);
       expect(accepted.status.isTerminal, isFalse);
       expect(accepted.toJson(), equals(raw));
+
+      expect(
+        () => JobAccepted.fromJson(<String, dynamic>{
+          'job_id': 'fixture_001',
+          'status': 'running',
+        }),
+        throwsFormatException,
+      );
     });
 
     test('job_progress.json', () {
@@ -341,10 +343,7 @@ void main() {
         seed: -1,
         localSearch: LocalSearchConfig(eliteFraction: 1.5, maxAttempts: 101),
       );
-      final issues = ConfigValidator.validate(
-        invalid,
-        mode: OptimizationMode.compare,
-      );
+      final issues = ConfigValidator.validate(invalid);
       expect(
         issues.map((i) => i.code),
         containsAll(<String>[

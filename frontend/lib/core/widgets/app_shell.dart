@@ -2,10 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../features/optimization/cubit/optimization_cubit.dart';
+import '../../features/optimization/cubit/optimization_state.dart';
 import '../../features/optimization/models/optimization_models.dart';
 import '../../features/optimization/presentation/job_history_dialog.dart';
+import '../../features/optimization/presentation/job_status_helpers.dart';
 import '../../features/optimization/presentation/optimization_screen.dart';
 import '../../features/problem_setup/cubit/problem_setup_cubit.dart';
+import '../../features/problem_setup/models/problem_models.dart';
 import '../../features/problem_setup/presentation/problem_setup_screen.dart';
 import '../../features/results/presentation/results_screen.dart';
 import '../network/api_client.dart';
@@ -54,6 +57,7 @@ class _AppShellState extends State<AppShell> {
   void dispose() {
     _problemSetupCubit.close();
     _optimizationCubit.close();
+    _apiClient.close();
     super.dispose();
   }
 
@@ -72,6 +76,58 @@ class _AppShellState extends State<AppShell> {
     });
   }
 
+  void _selectTab(int index) => setState(() => _selectedIndex = index);
+
+  Widget _buildActiveScreen(BuildContext context) {
+    return switch (_selectedIndex) {
+      0 => ProblemSetupScreen(onContinueToOptimize: () => _selectTab(1)),
+      1 =>
+        BlocSelector<
+          ProblemSetupCubit,
+          ProblemSetupState,
+          ({Problem problem, int version, bool canStart})
+        >(
+          selector: (s) => (
+            problem: s.problem,
+            version: s.version,
+            canStart: s.canStartOptimization,
+          ),
+          builder: (context, setup) => OptimizationScreen(
+            problem: setup.problem,
+            problemVersion: setup.version,
+            isProblemValid: setup.canStart,
+            onViewResults: () => _selectTab(2),
+            onOpenSetup: () => _selectTab(0),
+            onOpenHistory: () => JobHistoryDialog.show(context),
+          ),
+        ),
+      _ => BlocSelector<ProblemSetupCubit, ProblemSetupState, int>(
+        selector: (s) => s.version,
+        builder: (context, setupVersion) =>
+            BlocSelector<
+              OptimizationCubit,
+              OptimizationState,
+              ({Job? job, int? submittedVersion})
+            >(
+              selector: (o) => (
+                job: o.currentJob,
+                submittedVersion: o.submittedProblemVersion,
+              ),
+              builder: (context, opt) => ResultsScreen(
+                job: opt.job,
+                isProblemModifiedSinceJob:
+                    opt.job != null &&
+                    opt.submittedVersion != null &&
+                    opt.submittedVersion != setupVersion,
+                onNavigateToSetup: () => _selectTab(0),
+                onNavigateToOptimize: () => _selectTab(1),
+                onOpenHistory: () => JobHistoryDialog.show(context),
+              ),
+            ),
+      ),
+    };
+  }
+
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
@@ -82,126 +138,108 @@ class _AppShellState extends State<AppShell> {
         BlocProvider<ProblemSetupCubit>.value(value: _problemSetupCubit),
         BlocProvider<OptimizationCubit>.value(value: _optimizationCubit),
       ],
-      child: Builder(
-        builder: (context) {
-          final setupState = context.watch<ProblemSetupCubit>().state;
-          final optState = context.watch<OptimizationCubit>().state;
-          final activeStatus = optState.activeStatus;
-
-          final currentScreen = switch (_selectedIndex) {
-            0 => ProblemSetupScreen(
-              onContinueToOptimize: () => setState(() => _selectedIndex = 1),
-            ),
-            1 => OptimizationScreen(
-              problem: setupState.problem,
-              problemVersion: setupState.version,
-              isProblemValid: setupState.canStartOptimization,
-              onViewResults: () => setState(() => _selectedIndex = 2),
-              onOpenSetup: () => setState(() => _selectedIndex = 0),
-              onOpenHistory: () => JobHistoryDialog.show(context),
-            ),
-            _ => ResultsScreen(
-              job: optState.currentJob,
-              isProblemModifiedSinceJob:
-                  optState.currentJob != null &&
-                  optState.submittedProblemVersion != null &&
-                  optState.submittedProblemVersion != setupState.version,
-              onNavigateToSetup: () => setState(() => _selectedIndex = 0),
-              onNavigateToOptimize: () => setState(() => _selectedIndex = 1),
-              onOpenHistory: () => JobHistoryDialog.show(context),
-            ),
-          };
-
-          return Scaffold(
-            body: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                if (_isSidebarExpanded)
-                  AppSidebar(
-                    items: _destinations,
-                    selectedIndex: _selectedIndex,
-                    onSelected: (index) =>
-                        setState(() => _selectedIndex = index),
-                  ),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Container(
-                        height: 56,
-                        padding: const EdgeInsets.symmetric(horizontal: 16),
-                        decoration: const BoxDecoration(
-                          color: AppColors.surface,
-                          border: Border(
-                            bottom: BorderSide(color: AppColors.border),
+      child: Scaffold(
+        body: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (_isSidebarExpanded)
+              AppSidebar(
+                items: _destinations,
+                selectedIndex: _selectedIndex,
+                onSelected: _selectTab,
+              ),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Container(
+                    height: 56,
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    decoration: const BoxDecoration(
+                      color: AppColors.surface,
+                      border: Border(
+                        bottom: BorderSide(color: AppColors.border),
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        IconButton(
+                          onPressed: () => setState(
+                            () => _isSidebarExpanded = !_isSidebarExpanded,
+                          ),
+                          tooltip: 'Toggle navigation sidebar',
+                          icon: const Icon(Icons.menu, size: 20),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            current.label,
+                            style: textTheme.headlineSmall,
+                            overflow: TextOverflow.ellipsis,
                           ),
                         ),
-                        child: Row(
-                          children: [
-                            IconButton(
-                              onPressed: () => setState(
-                                () => _isSidebarExpanded = !_isSidebarExpanded,
+                        BlocSelector<
+                          OptimizationCubit,
+                          OptimizationState,
+                          ({JobStatus? status, String? jobId})
+                        >(
+                          selector: (s) =>
+                              (status: s.activeStatus, jobId: s.activeJobId),
+                          builder: (context, active) {
+                            final status = active.status;
+                            if (status == null || !status.isActive) {
+                              return const SizedBox.shrink();
+                            }
+                            return Padding(
+                              padding: const EdgeInsets.only(right: 8),
+                              child: _ActiveJobPill(
+                                status: status,
+                                jobId: active.jobId,
+                                onTap: () => _selectTab(1),
                               ),
-                              tooltip: 'Toggle navigation sidebar',
-                              icon: const Icon(Icons.menu, size: 20),
-                            ),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: Text(
-                                current.label,
-                                style: textTheme.headlineSmall,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                            if (activeStatus != null &&
-                                activeStatus.isActive) ...[
-                              _ActiveJobPill(
-                                status: activeStatus,
-                                jobId: optState.activeJobId,
-                                onTap: () => setState(() => _selectedIndex = 1),
-                              ),
-                              const SizedBox(width: 8),
-                            ],
-                            Tooltip(
-                              message: 'Job History',
-                              child: OutlinedButton.icon(
-                                onPressed: () => JobHistoryDialog.show(context),
-                                icon: const Icon(Icons.history, size: 18),
-                                label: const Text('History'),
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            _BackendHealthBadge(state: _healthState),
-                            const SizedBox(width: 4),
-                            IconButton(
-                              onPressed:
-                                  _healthState == _BackendHealthState.checking
-                                  ? null
-                                  : _verifyBackendHealth,
-                              tooltip: 'Check backend health',
-                              icon: const Icon(Icons.refresh, size: 18),
-                            ),
-                          ],
+                            );
+                          },
                         ),
-                      ),
-                      Expanded(
-                        child: SingleChildScrollView(
-                          padding: const EdgeInsets.all(24),
-                          child: Center(
-                            child: ConstrainedBox(
-                              constraints: const BoxConstraints(maxWidth: 1360),
-                              child: currentScreen,
+                        Builder(
+                          builder: (context) => Tooltip(
+                            message: 'Job History',
+                            child: OutlinedButton.icon(
+                              onPressed: () => JobHistoryDialog.show(context),
+                              icon: const Icon(Icons.history, size: 18),
+                              label: const Text('History'),
                             ),
                           ),
                         ),
-                      ),
-                    ],
+                        const SizedBox(width: 8),
+                        _BackendHealthBadge(state: _healthState),
+                        const SizedBox(width: 4),
+                        IconButton(
+                          onPressed:
+                              _healthState == _BackendHealthState.checking
+                              ? null
+                              : _verifyBackendHealth,
+                          tooltip: 'Check backend health',
+                          icon: const Icon(Icons.refresh, size: 18),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-              ],
+                  Expanded(
+                    child: SingleChildScrollView(
+                      padding: const EdgeInsets.all(24),
+                      child: Center(
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 1360),
+                          child: Builder(builder: _buildActiveScreen),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
-          );
-        },
+          ],
+        ),
       ),
     );
   }
@@ -216,12 +254,10 @@ class _ActiveJobPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final (String label, StatusTone tone) = switch (status) {
-      JobStatus.queued => ('Job Queued', StatusTone.primary),
-      JobStatus.running => ('Job Running', StatusTone.accent),
-      JobStatus.cancelling => ('Cancelling Job', StatusTone.warning),
-      _ => (status.value, StatusTone.neutral),
-    };
+    final meta = jobStatusBadgeMeta(status);
+    final label = status == JobStatus.cancelling
+        ? 'Cancelling Job'
+        : 'Job ${meta.label}';
 
     final tooltip = jobId == null
         ? 'Open Optimize workspace'
@@ -232,7 +268,7 @@ class _ActiveJobPill extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(6),
-        child: StatusBadge(label: label, tone: tone),
+        child: StatusBadge(label: label, tone: meta.tone),
       ),
     );
   }

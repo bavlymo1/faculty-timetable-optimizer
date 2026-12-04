@@ -448,6 +448,7 @@ void main() {
       await Future<void>.delayed(const Duration(milliseconds: 120));
 
       expect(pollCount, 1);
+      expect(cubit.state.activeJobId, isNull);
       expect(cubit.state.activeStatus, isNull);
       expect(cubit.state.submissionError, contains('Job not found'));
     });
@@ -1020,6 +1021,72 @@ void main() {
         expect(cubit.state.activeJobId, 'fixture_001');
         expect(cubit.state.activeStatus, JobStatus.running);
         expect(cubit.state.hasActiveJob, isTrue);
+      },
+    );
+
+    testWidgets(
+      'JobHistoryDialog stays open and shows error when openJob fails',
+      (WidgetTester tester) async {
+        tester.view.physicalSize = const Size(1440, 1200);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+
+        final cubit = OptimizationCubit(
+          apiClient: ApiClient(
+            baseUrl: 'http://localhost:8000',
+            httpClient: MockClient((request) async {
+              if (request.url.path == '/api/jobs') {
+                return http.Response(
+                  jsonEncode(
+                    JobList(
+                      items: [
+                        JobSummary(
+                          jobId: 'missing_job',
+                          algorithm: OptimizationMode.ma,
+                          status: JobStatus.completed,
+                          createdAt: DateTime.utc(2026, 12, 4, 10),
+                          startedAt: DateTime.utc(2026, 12, 4, 10),
+                          finishedAt: DateTime.utc(2026, 12, 4, 10, 1),
+                        ),
+                      ],
+                      limit: 20,
+                      offset: 0,
+                      total: 1,
+                    ).toJson(),
+                  ),
+                  200,
+                );
+              }
+              return http.Response(
+                jsonEncode({'detail': 'Job not found'}),
+                404,
+              );
+            }),
+          ),
+        );
+        addTearDown(cubit.close);
+
+        await tester.pumpWidget(
+          _wrapScreen(cubit: cubit, problem: _sampleProblem()),
+        );
+
+        await tester.tap(find.text('Open Job History'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('missing_job'), findsOneWidget);
+        await tester.tap(find.text('Open'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Job History'), findsOneWidget);
+        expect(find.text('Failed to Load Job History'), findsOneWidget);
+        expect(
+          find.descendant(
+            of: find.byType(Dialog),
+            matching: find.text('Job not found'),
+          ),
+          findsOneWidget,
+        );
       },
     );
   });

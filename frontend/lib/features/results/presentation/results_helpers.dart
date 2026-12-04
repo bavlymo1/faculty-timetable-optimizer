@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../optimization/models/optimization_models.dart';
+import '../../optimization/presentation/job_status_helpers.dart';
 import '../../problem_setup/models/problem_models.dart';
 
 typedef CourseCardPalette = ({Color background, Color foreground});
@@ -36,11 +37,6 @@ class ProblemIndex {
   final Map<String, Classroom> roomsById;
   final Map<String, StudentGroup> groupsById;
 
-  String courseCodeAndName(String courseId) {
-    final course = coursesById[courseId];
-    return course == null ? courseId : '${course.id} (${course.name})';
-  }
-
   String courseName(String courseId) => coursesById[courseId]?.name ?? courseId;
 
   String lecturerName(String lecturerId) =>
@@ -69,17 +65,6 @@ class ProblemIndex {
       ConstraintKind.studentGap => groupsById[id]?.name ?? id,
     };
   }
-}
-
-/// Only lecturer, room, and mandatory group conflicts are hard constraints.
-/// Elective overlap and student gap are soft constraints.
-bool isHardConstraint(ConstraintKind kind) {
-  return switch (kind) {
-    ConstraintKind.lecturerConflict ||
-    ConstraintKind.roomConflict ||
-    ConstraintKind.groupConflict => true,
-    ConstraintKind.electiveOverlap || ConstraintKind.studentGap => false,
-  };
 }
 
 String constraintTypeLabel(ConstraintKind kind) {
@@ -115,13 +100,7 @@ String algorithmFullLabel(AlgorithmType algorithm) {
   };
 }
 
-String modeLabel(OptimizationMode mode) {
-  return switch (mode) {
-    OptimizationMode.ga => 'GA',
-    OptimizationMode.ma => 'MA',
-    OptimizationMode.compare => 'GA vs MA',
-  };
-}
+String modeLabel(OptimizationMode mode) => optimizationModeLabel(mode);
 
 bool isPartialSolution(Job job, AlgorithmResult result) {
   return job.status == JobStatus.cancelled ||

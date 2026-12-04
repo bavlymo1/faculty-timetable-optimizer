@@ -40,6 +40,7 @@ class ApiClient {
 
   final String baseUrl;
   final http.Client? _httpClient;
+  http.Client? _ownedClient;
   final Duration timeout;
 
   ApiClient({
@@ -47,6 +48,11 @@ class ApiClient {
     this._httpClient,
     this.timeout = const Duration(seconds: 15),
   }) : baseUrl = (baseUrl ?? _defaultUrl).trim().replaceAll(RegExp(r'/+$'), '');
+
+  void close() {
+    _ownedClient?.close();
+    _ownedClient = null;
+  }
 
   Uri _buildUri(String path, [Map<String, String>? queryParameters]) {
     if (baseUrl.isEmpty) {
@@ -68,8 +74,7 @@ class ApiClient {
     Future<http.Response> Function(http.Client client) request, {
     Duration? requestTimeout,
   }) async {
-    final ownsClient = _httpClient == null;
-    final client = _httpClient ?? http.Client();
+    final client = _httpClient ?? (_ownedClient ??= http.Client());
     try {
       return await request(client).timeout(requestTimeout ?? timeout);
     } on TimeoutException catch (e) {
@@ -90,10 +95,6 @@ class ApiClient {
         message: e.toString(),
         isNetworkError: true,
       );
-    } finally {
-      if (ownsClient) {
-        client.close();
-      }
     }
   }
 
@@ -161,9 +162,7 @@ class ApiClient {
           return _parseFastApiDetail(status, fallbackCode, decoded['detail']);
         }
       }
-    } on FormatException {
-      // Fall through to plain text error message below.
-    }
+    } on FormatException catch (_) {}
 
     return ApiException(
       statusCode: status,
