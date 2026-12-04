@@ -89,7 +89,8 @@ enum ConstraintKind {
   const ConstraintKind(this.value);
   final String value;
 
-  bool get isHard => this != studentGap;
+  bool get isHard =>
+      this == lecturerConflict || this == roomConflict || this == groupConflict;
 
   static ConstraintKind fromJson(Object? json, [String path = 'kind']) {
     final raw = JsonParse.requireString(json, path);

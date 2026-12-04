@@ -108,6 +108,14 @@ void main() {
       expect(job.results.ma?.metrics.stopReason, StopReason.cancelled);
       expect(Job.fromJson(job.toJson()), equals(job));
     });
+
+    test('ConstraintKind.isHard classifies hard vs soft constraints', () {
+      expect(ConstraintKind.lecturerConflict.isHard, isTrue);
+      expect(ConstraintKind.roomConflict.isHard, isTrue);
+      expect(ConstraintKind.groupConflict.isHard, isTrue);
+      expect(ConstraintKind.electiveOverlap.isHard, isFalse);
+      expect(ConstraintKind.studentGap.isHard, isFalse);
+    });
   });
 
   group('Strict fromJson validation', () {
