@@ -277,6 +277,7 @@ class _AppShellState extends State<AppShell> {
                                 ),
                                 label: Text(_destinations[i].label),
                                 selected: i == _selectedIndex,
+                                showCheckmark: false,
                                 selectedColor: AppColors.primaryContainer,
                                 backgroundColor: AppColors.surface,
                                 side: BorderSide(

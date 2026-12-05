@@ -83,6 +83,7 @@ void main() {
     Size(1280, 720),
     Size(1024, 768),
     Size(853, 480),
+    Size(683, 512),
   ]) {
     testWidgets(
       'navigates cleanly without overflow at ${viewport.width.toInt()}x${viewport.height.toInt()}',
@@ -107,6 +108,14 @@ void main() {
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
         expect(find.text('Optimization Results'), findsOneWidget);
+
+        if (viewport.width == 683) {
+          final resultsChip = tester.widget<ChoiceChip>(
+            find.widgetWithText(ChoiceChip, 'Results'),
+          );
+          expect(resultsChip.selected, isTrue);
+          expect(resultsChip.showCheckmark, isFalse);
+        }
       },
     );
   }
