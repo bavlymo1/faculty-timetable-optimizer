@@ -139,6 +139,16 @@ abstract final class AppTheme {
         }),
       );
 
+  static ButtonStyle get compactIconButtonStyle => IconButton.styleFrom(
+    foregroundColor: AppColors.onSurfaceVariant,
+    minimumSize: const Size(28, 28),
+    fixedSize: const Size(28, 28),
+    padding: EdgeInsets.zero,
+    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+    visualDensity: VisualDensity.compact,
+    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+  );
+
   static final ThemeData lightTheme = ThemeData(
     useMaterial3: true,
     scaffoldBackgroundColor: AppColors.background,

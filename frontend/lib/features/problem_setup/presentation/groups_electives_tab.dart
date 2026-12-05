@@ -34,20 +34,38 @@ class _GroupsElectivesTabState extends State<GroupsElectivesTab> {
         ? _secondCourseId
         : (courseIds.length > 1 ? courseIds[1] : firstSelection);
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        _buildGroupsSection(context, cubit, problem),
-        const SizedBox(height: 16),
-        _buildElectivesSection(
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final groupsCard = _buildGroupsSection(context, cubit, problem);
+        final electivesCard = _buildElectivesSection(
           context,
           cubit,
           problem,
           firstSelection,
           secondSelection,
-        ),
-      ],
+        );
+
+        if (constraints.maxWidth >= 920) {
+          return Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(child: groupsCard),
+              const SizedBox(width: 24),
+              Expanded(child: electivesCard),
+            ],
+          );
+        }
+
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            groupsCard,
+            const SizedBox(height: 16),
+            electivesCard,
+          ],
+        );
+      },
     );
   }
 
@@ -57,17 +75,16 @@ class _GroupsElectivesTabState extends State<GroupsElectivesTab> {
     Problem problem,
   ) {
     final textTheme = Theme.of(context).textTheme;
-    final courseNames = <String, String>{
-      for (final c in problem.courses) c.id: c.name,
-    };
+    final knownCourseIds = problem.courses.map((c) => c.id).toSet();
 
     return SectionCard(
-      title: 'Student Groups',
+      title: 'Student Groups & Mandatory Courses',
       subtitle:
-          'Define student cohorts and select each group\'s mandatory courses.',
+          'Create, edit, or remove student cohorts and their required courses.',
       trailing: FilledButton.icon(
+        style: AppTheme.compactPrimaryButtonStyle,
         onPressed: () => _openGroupDialog(context, cubit, problem),
-        icon: const Icon(Icons.add, size: 18),
+        icon: const Icon(Icons.add, size: 16),
         label: const Text('Add Group'),
       ),
       child: problem.studentGroups.isEmpty
@@ -76,33 +93,76 @@ class _GroupsElectivesTabState extends State<GroupsElectivesTab> {
               title: 'No student groups defined',
               description: 'Add student groups to prevent mandatory course timetable overlaps.',
               action: OutlinedButton.icon(
+                style: AppTheme.compactOutlinedButtonStyle,
                 onPressed: () => _openGroupDialog(context, cubit, problem),
-                icon: const Icon(Icons.add, size: 18),
+                icon: const Icon(Icons.add, size: 16),
                 label: const Text('Add Group'),
               ),
             )
-          : Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                for (var i = 0; i < problem.studentGroups.length; i++) ...[
-                  _GroupRow(
-                    group: problem.studentGroups[i],
-                    courseNames: courseNames,
-                    textTheme: textTheme,
-                    onEdit: () => _openGroupDialog(
-                      context,
-                      cubit,
-                      problem,
-                      existing: problem.studentGroups[i],
+          : Container(
+              decoration: BoxDecoration(
+                border: Border.all(color: AppColors.border),
+                borderRadius: BorderRadius.circular(6),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 8,
                     ),
-                    onDelete: () =>
-                        cubit.deleteStudentGroup(problem.studentGroups[i].id),
+                    decoration: const BoxDecoration(
+                      color: AppColors.surfaceVariant,
+                      borderRadius: BorderRadius.vertical(
+                        top: Radius.circular(5),
+                      ),
+                      border: Border(
+                        bottom: BorderSide(color: AppColors.border),
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          flex: 2,
+                          child: Text('Group', style: textTheme.labelMedium),
+                        ),
+                        Expanded(
+                          flex: 3,
+                          child: Text(
+                            'Mandatory Courses',
+                            style: textTheme.labelMedium,
+                          ),
+                        ),
+                        SizedBox(
+                          width: 68,
+                          child: Text(
+                            'Actions',
+                            textAlign: TextAlign.right,
+                            style: textTheme.labelMedium,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
-                  if (i < problem.studentGroups.length - 1)
-                    const SizedBox(height: 10),
+                  for (var i = 0; i < problem.studentGroups.length; i++) ...[
+                    _GroupTableRow(
+                      group: problem.studentGroups[i],
+                      knownCourseIds: knownCourseIds,
+                      isLast: i == problem.studentGroups.length - 1,
+                      onEdit: () => _openGroupDialog(
+                        context,
+                        cubit,
+                        problem,
+                        existing: problem.studentGroups[i],
+                      ),
+                      onDelete: () =>
+                          cubit.deleteStudentGroup(problem.studentGroups[i].id),
+                    ),
+                  ],
                 ],
-              ],
+              ),
             ),
     );
   }
@@ -115,9 +175,6 @@ class _GroupsElectivesTabState extends State<GroupsElectivesTab> {
     String? secondSelection,
   ) {
     final textTheme = Theme.of(context).textTheme;
-    final courseMap = <String, Course>{
-      for (final c in problem.courses) c.id: c,
-    };
 
     final canPickPair = problem.courses.length >= 2;
     final isSelfPair =
@@ -133,8 +190,9 @@ class _GroupsElectivesTabState extends State<GroupsElectivesTab> {
         );
 
     return SectionCard(
-      title: 'Elective Pairs',
-      subtitle: 'Pairs of elective courses that should avoid simultaneous scheduling.',
+      title: 'Non-Overlapping Elective Pairs',
+      subtitle:
+          'Soft constraint (weight 5) — pairs of elective courses that should ideally not overlap.',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
@@ -147,7 +205,7 @@ class _GroupsElectivesTabState extends State<GroupsElectivesTab> {
           else ...[
             LayoutBuilder(
               builder: (context, constraints) {
-                final stacked = constraints.maxWidth < 680;
+                final stacked = constraints.maxWidth < 520;
                 final firstField = DropdownButtonFormField<String>(
                   initialValue: firstSelection,
                   isExpanded: true,
@@ -181,6 +239,7 @@ class _GroupsElectivesTabState extends State<GroupsElectivesTab> {
                   onChanged: (value) => setState(() => _secondCourseId = value),
                 );
                 final addButton = FilledButton.icon(
+                  style: AppTheme.compactPrimaryButtonStyle,
                   onPressed:
                       firstSelection != null &&
                           secondSelection != null &&
@@ -191,7 +250,7 @@ class _GroupsElectivesTabState extends State<GroupsElectivesTab> {
                           secondSelection,
                         )
                       : null,
-                  icon: const Icon(Icons.add_link, size: 18),
+                  icon: const Icon(Icons.add, size: 16),
                   label: const Text('Add Pair'),
                 );
 
@@ -209,12 +268,12 @@ class _GroupsElectivesTabState extends State<GroupsElectivesTab> {
                 }
 
                 return Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                  crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
                     Expanded(child: firstField),
-                    const SizedBox(width: 12),
+                    const SizedBox(width: 8),
                     Expanded(child: secondField),
-                    const SizedBox(width: 12),
+                    const SizedBox(width: 8),
                     addButton,
                   ],
                 );
@@ -238,65 +297,19 @@ class _GroupsElectivesTabState extends State<GroupsElectivesTab> {
               description: 'Elective pairs are optional. Add one above when two electives should not overlap.',
             )
           else
-            Wrap(
-              spacing: 10,
-              runSpacing: 10,
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              mainAxisSize: MainAxisSize.min,
               children: [
-                for (final pair in problem.electivePairs)
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 8,
-                    ),
-                    decoration: BoxDecoration(
-                      color: AppColors.surfaceVariant,
-                      borderRadius: BorderRadius.circular(6),
-                      border: Border.all(color: AppColors.border),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          courseMap[pair.first] != null
-                              ? '${pair.first} (${courseMap[pair.first]!.name})'
-                              : pair.first,
-                          style: textTheme.bodySmall?.copyWith(
-                            color: AppColors.onSurface,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                        const Padding(
-                          padding: EdgeInsets.symmetric(horizontal: 8),
-                          child: Icon(
-                            Icons.swap_horiz,
-                            size: 16,
-                            color: AppColors.secondary,
-                          ),
-                        ),
-                        Text(
-                          courseMap[pair.second] != null
-                              ? '${pair.second} (${courseMap[pair.second]!.name})'
-                              : pair.second,
-                          style: textTheme.bodySmall?.copyWith(
-                            color: AppColors.onSurface,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                        const SizedBox(width: 6),
-                        IconButton(
-                          tooltip:
-                              'Remove elective pair ${pair.first} and ${pair.second}',
-                          visualDensity: VisualDensity.compact,
-                          onPressed: () => cubit.removeElectivePair(pair),
-                          icon: const Icon(
-                            Icons.close,
-                            size: 16,
-                            color: AppColors.error,
-                          ),
-                        ),
-                      ],
-                    ),
+                for (var i = 0; i < problem.electivePairs.length; i++) ...[
+                  if (i > 0) const SizedBox(height: 8),
+                  _ElectivePairRow(
+                    pair: problem.electivePairs[i],
+                    textTheme: textTheme,
+                    onDelete: () =>
+                        cubit.removeElectivePair(problem.electivePairs[i]),
                   ),
+                ],
               ],
             ),
         ],
@@ -328,91 +341,150 @@ class _GroupsElectivesTabState extends State<GroupsElectivesTab> {
   }
 }
 
-class _GroupRow extends StatelessWidget {
-  const _GroupRow({
+class _GroupTableRow extends StatelessWidget {
+  const _GroupTableRow({
     required this.group,
-    required this.courseNames,
-    required this.textTheme,
+    required this.knownCourseIds,
+    required this.isLast,
     required this.onEdit,
     required this.onDelete,
   });
 
   final StudentGroup group;
-  final Map<String, String> courseNames;
-  final TextTheme textTheme;
+  final Set<String> knownCourseIds;
+  final bool isLast;
   final VoidCallback onEdit;
   final VoidCallback onDelete;
 
   @override
   Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    final hasUnknown = group.mandatoryCourseIds.any(
+      (id) => !knownCourseIds.contains(id),
+    );
+
     return Container(
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(6),
-        border: Border.all(color: AppColors.border),
+        border: isLast
+            ? null
+            : const Border(bottom: BorderSide(color: AppColors.border)),
       ),
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Expanded(
+            flex: 2,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
               children: [
-                Wrap(
-                  spacing: 10,
-                  runSpacing: 6,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    StatusBadge(
-                      label: group.id,
-                      tone: StatusTone.primary,
-                      showDot: false,
-                    ),
-                    Text(group.name, style: textTheme.titleSmall),
-                  ],
-                ),
-                const SizedBox(height: 10),
-                if (group.mandatoryCourseIds.isEmpty)
-                  Text(
-                    'No mandatory courses selected.',
-                    style: textTheme.bodySmall?.copyWith(
-                      color: AppColors.error,
-                    ),
-                  )
-                else
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 6,
-                    children: [
-                      for (final cId in group.mandatoryCourseIds)
-                        StatusBadge(
-                          label: courseNames[cId] != null
-                              ? '$cId · ${courseNames[cId]}'
-                              : cId,
-                          tone: courseNames.containsKey(cId)
-                              ? StatusTone.accent
-                              : StatusTone.error,
-                          showDot: false,
-                        ),
-                    ],
+                Text(
+                  group.name,
+                  style: textTheme.bodyMedium?.copyWith(
+                    fontWeight: FontWeight.w500,
                   ),
+                  overflow: TextOverflow.ellipsis,
+                ),
+                Text(
+                  group.id,
+                  style: AppTheme.monoSmall.copyWith(color: AppColors.muted),
+                  overflow: TextOverflow.ellipsis,
+                ),
               ],
             ),
           ),
           const SizedBox(width: 8),
-          IconButton(
-            tooltip: 'Edit group ${group.id}',
-            onPressed: onEdit,
-            icon: const Icon(Icons.edit_outlined, size: 18),
+          Expanded(
+            flex: 3,
+            child: group.mandatoryCourseIds.isEmpty
+                ? Text(
+                    'No mandatory courses selected.',
+                    style: textTheme.bodySmall?.copyWith(color: AppColors.error),
+                  )
+                : Text(
+                    group.mandatoryCourseIds.join(', '),
+                    style: AppTheme.monoSmall.copyWith(
+                      color: hasUnknown ? AppColors.error : AppColors.primary,
+                    ),
+                    overflow: TextOverflow.ellipsis,
+                  ),
           ),
-          IconButton(
-            tooltip: 'Delete group ${group.id}',
-            onPressed: onDelete,
-            icon: const Icon(
-              Icons.delete_outline,
-              size: 18,
-              color: AppColors.error,
+          SizedBox(
+            width: 68,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                IconButton(
+                  tooltip: 'Edit group ${group.id}',
+                  onPressed: onEdit,
+                  style: AppTheme.compactIconButtonStyle,
+                  icon: const Icon(Icons.edit_outlined, size: 18),
+                ),
+                const SizedBox(width: 4),
+                IconButton(
+                  tooltip: 'Delete group ${group.id}',
+                  onPressed: onDelete,
+                  style: AppTheme.compactIconButtonStyle,
+                  icon: const Icon(Icons.delete_outline, size: 18),
+                ),
+              ],
             ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ElectivePairRow extends StatelessWidget {
+  const _ElectivePairRow({
+    required this.pair,
+    required this.textTheme,
+    required this.onDelete,
+  });
+
+  final ElectivePair pair;
+  final TextTheme textTheme;
+  final VoidCallback onDelete;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: AppColors.surfaceVariant,
+        borderRadius: BorderRadius.circular(6),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              '${pair.first} ↔ ${pair.second}',
+              style: AppTheme.monoMedium,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+          const SizedBox(width: 8),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+            decoration: BoxDecoration(
+              color: AppColors.warningContainer,
+              borderRadius: BorderRadius.circular(6),
+            ),
+            child: Text(
+              'Avoid overlap',
+              style: textTheme.labelMedium?.copyWith(
+                color: AppColors.onWarningContainer,
+              ),
+            ),
+          ),
+          const SizedBox(width: 6),
+          IconButton(
+            tooltip: 'Remove elective pair ${pair.first} and ${pair.second}',
+            onPressed: onDelete,
+            style: AppTheme.compactIconButtonStyle,
+            icon: const Icon(Icons.delete_outline, size: 18),
           ),
         ],
       ),

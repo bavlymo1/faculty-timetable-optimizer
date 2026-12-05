@@ -4,7 +4,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/feedback_state.dart';
 import '../../../core/widgets/section_card.dart';
-import '../../../core/widgets/status_badge.dart';
 import '../cubit/problem_setup_cubit.dart';
 import '../models/problem_models.dart';
 
@@ -22,9 +21,39 @@ class EntitiesTab extends StatelessWidget {
       children: [
         _buildCoursesSection(context, cubit, problem.courses),
         const SizedBox(height: 16),
-        _buildLecturersSection(context, cubit, problem.lecturers),
-        const SizedBox(height: 16),
-        _buildClassroomsSection(context, cubit, problem.rooms),
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final lecturersCard = _buildLecturersSection(
+              context,
+              cubit,
+              problem.lecturers,
+            );
+            final roomsCard = _buildClassroomsSection(
+              context,
+              cubit,
+              problem.rooms,
+            );
+            if (constraints.maxWidth >= 960) {
+              return Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(flex: 7, child: lecturersCard),
+                  const SizedBox(width: 24),
+                  Expanded(flex: 5, child: roomsCard),
+                ],
+              );
+            }
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                lecturersCard,
+                const SizedBox(height: 16),
+                roomsCard,
+              ],
+            );
+          },
+        ),
       ],
     );
   }
@@ -38,8 +67,9 @@ class EntitiesTab extends StatelessWidget {
       title: 'Courses',
       subtitle: 'Academic courses with unique identifiers and departments.',
       trailing: FilledButton.icon(
+        style: AppTheme.compactPrimaryButtonStyle,
         onPressed: () => _openCourseDialog(context, cubit, courses),
-        icon: const Icon(Icons.add, size: 18),
+        icon: const Icon(Icons.add, size: 16),
         label: const Text('Add Course'),
       ),
       child: courses.isEmpty
@@ -48,13 +78,14 @@ class EntitiesTab extends StatelessWidget {
               title: 'No courses defined',
               description: 'Add at least one course so lecturers and student groups can reference it.',
               action: OutlinedButton.icon(
+                style: AppTheme.compactOutlinedButtonStyle,
                 onPressed: () => _openCourseDialog(context, cubit, courses),
-                icon: const Icon(Icons.add, size: 18),
+                icon: const Icon(Icons.add, size: 16),
                 label: const Text('Add Course'),
               ),
             )
           : _EntityTable(
-              columns: const <String>['ID', 'Course Name', 'Department'],
+              columns: const <String>['Code', 'Course Name', 'Department'],
               rows: [
                 for (final course in courses)
                   _EntityRowData(
@@ -84,8 +115,9 @@ class EntitiesTab extends StatelessWidget {
       title: 'Lecturers',
       subtitle: 'Teaching staff assigned hours in the requirements matrix.',
       trailing: FilledButton.icon(
+        style: AppTheme.compactPrimaryButtonStyle,
         onPressed: () => _openLecturerDialog(context, cubit, lecturers),
-        icon: const Icon(Icons.add, size: 18),
+        icon: const Icon(Icons.add, size: 16),
         label: const Text('Add Lecturer'),
       ),
       child: lecturers.isEmpty
@@ -95,8 +127,9 @@ class EntitiesTab extends StatelessWidget {
               description:
                   'Add at least one lecturer to assign course teaching hours.',
               action: OutlinedButton.icon(
+                style: AppTheme.compactOutlinedButtonStyle,
                 onPressed: () => _openLecturerDialog(context, cubit, lecturers),
-                icon: const Icon(Icons.add, size: 18),
+                icon: const Icon(Icons.add, size: 16),
                 label: const Text('Add Lecturer'),
               ),
             )
@@ -131,8 +164,9 @@ class EntitiesTab extends StatelessWidget {
       title: 'Classrooms',
       subtitle: 'Available rooms where 1-hour teaching sessions are scheduled.',
       trailing: FilledButton.icon(
+        style: AppTheme.compactPrimaryButtonStyle,
         onPressed: () => _openClassroomDialog(context, cubit, rooms),
-        icon: const Icon(Icons.add, size: 18),
+        icon: const Icon(Icons.add, size: 16),
         label: const Text('Add Classroom'),
       ),
       child: rooms.isEmpty
@@ -142,13 +176,14 @@ class EntitiesTab extends StatelessWidget {
               description:
                   'Add at least one classroom for scheduling weekly sessions.',
               action: OutlinedButton.icon(
+                style: AppTheme.compactOutlinedButtonStyle,
                 onPressed: () => _openClassroomDialog(context, cubit, rooms),
-                icon: const Icon(Icons.add, size: 18),
+                icon: const Icon(Icons.add, size: 16),
                 label: const Text('Add Classroom'),
               ),
             )
           : _EntityTable(
-              columns: const <String>['ID', 'Room Name'],
+              columns: const <String>['Room ID', 'Room Name'],
               rows: [
                 for (final room in rooms)
                   _EntityRowData(
@@ -299,7 +334,7 @@ class _EntityTable extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             decoration: const BoxDecoration(
               color: AppColors.surfaceVariant,
               borderRadius: BorderRadius.vertical(top: Radius.circular(5)),
@@ -308,7 +343,7 @@ class _EntityTable extends StatelessWidget {
             child: Row(
               children: [
                 SizedBox(
-                  width: 120,
+                  width: 112,
                   child: Text(columns[0], style: textTheme.labelMedium),
                 ),
                 Expanded(
@@ -319,13 +354,20 @@ class _EntityTable extends StatelessWidget {
                   Expanded(
                     child: Text(columns[2], style: textTheme.labelMedium),
                   ),
-                const SizedBox(width: 96),
+                SizedBox(
+                  width: 72,
+                  child: Text(
+                    'Actions',
+                    textAlign: TextAlign.right,
+                    style: textTheme.labelMedium,
+                  ),
+                ),
               ],
             ),
           ),
           for (var i = 0; i < rows.length; i++)
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
               decoration: BoxDecoration(
                 border: i == rows.length - 1
                     ? null
@@ -334,21 +376,22 @@ class _EntityTable extends StatelessWidget {
               child: Row(
                 children: [
                   SizedBox(
-                    width: 120,
-                    child: Align(
-                      alignment: Alignment.centerLeft,
-                      child: StatusBadge(
-                        label: rows[i].id,
-                        tone: StatusTone.primary,
-                        showDot: false,
+                    width: 112,
+                    child: Text(
+                      rows[i].id,
+                      style: AppTheme.monoMedium.copyWith(
+                        color: AppColors.primary,
                       ),
+                      overflow: TextOverflow.ellipsis,
                     ),
                   ),
                   Expanded(
                     flex: 2,
                     child: Text(
                       rows[i].cells[0],
-                      style: textTheme.bodyMedium,
+                      style: textTheme.bodyMedium?.copyWith(
+                        fontWeight: FontWeight.w500,
+                      ),
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),
@@ -361,23 +404,22 @@ class _EntityTable extends StatelessWidget {
                       ),
                     ),
                   SizedBox(
-                    width: 96,
+                    width: 72,
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.end,
                       children: [
                         IconButton(
                           tooltip: rows[i].editTooltip,
                           onPressed: rows[i].onEdit,
+                          style: AppTheme.compactIconButtonStyle,
                           icon: const Icon(Icons.edit_outlined, size: 18),
                         ),
+                        const SizedBox(width: 4),
                         IconButton(
                           tooltip: rows[i].deleteTooltip,
                           onPressed: rows[i].onDelete,
-                          icon: const Icon(
-                            Icons.delete_outline,
-                            size: 18,
-                            color: AppColors.error,
-                          ),
+                          style: AppTheme.compactIconButtonStyle,
+                          icon: const Icon(Icons.delete_outline, size: 18),
                         ),
                       ],
                     ),

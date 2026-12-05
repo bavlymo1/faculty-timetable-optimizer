@@ -5,7 +5,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/feedback_state.dart';
 import '../../../core/widgets/section_card.dart';
-import '../../../core/widgets/status_badge.dart';
 import '../cubit/problem_setup_cubit.dart';
 import '../models/problem_models.dart';
 
@@ -17,10 +16,10 @@ class RequirementsMatrixTab extends StatefulWidget {
 }
 
 class _RequirementsMatrixTabState extends State<RequirementsMatrixTab> {
-  static const double _lecturerColumnWidth = 200;
-  static const double _courseColumnWidth = 96;
-  static const double _totalColumnWidth = 104;
-  static const double _rowHeight = 52;
+  static const double _lecturerColumnWidth = 224;
+  static const double _courseColumnWidth = 112;
+  static const double _totalColumnWidth = 112;
+  static const double _rowHeight = 54;
 
   final ScrollController _horizontalController = ScrollController();
   final ScrollController _verticalController = ScrollController();
@@ -113,6 +112,7 @@ class _RequirementsMatrixTabState extends State<RequirementsMatrixTab> {
 
   @override
   Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
     final cubit = context.read<ProblemSetupCubit>();
     final state = context.watch<ProblemSetupCubit>().state;
     final problem = state.problem;
@@ -120,14 +120,50 @@ class _RequirementsMatrixTabState extends State<RequirementsMatrixTab> {
     _syncCellControllers(state);
 
     return SectionCard(
-      title: 'Teaching Requirements Matrix',
+      title: 'Lecturer × Course Teaching Hours',
       subtitle:
-          'Assign weekly 1-hour session counts for each lecturer and course.',
-      trailing: StatusBadge(
-        label: 'Total Sessions: ${problem.totalSessions}',
-        tone: problem.totalSessions > 0
-            ? StatusTone.primary
-            : StatusTone.warning,
+          'Edit any cell (0 or greater). Nonzero assignments are highlighted; row and column totals update automatically.',
+      trailing: Wrap(
+        spacing: 12,
+        runSpacing: 8,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 12,
+                height: 12,
+                decoration: BoxDecoration(
+                  color: AppColors.primaryContainer,
+                  borderRadius: BorderRadius.circular(3),
+                  border: Border.all(
+                    color: AppColors.primary.withValues(alpha: 0.3),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 6),
+              Text('Active assignment', style: textTheme.labelMedium),
+            ],
+          ),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+            decoration: BoxDecoration(
+              color: problem.totalSessions > 0
+                  ? AppColors.primaryContainer
+                  : AppColors.warningContainer,
+              borderRadius: BorderRadius.circular(6),
+            ),
+            child: Text(
+              'Total Sessions: ${problem.totalSessions}',
+              style: AppTheme.monoSmall.copyWith(
+                color: problem.totalSessions > 0
+                    ? AppColors.onPrimaryContainer
+                    : AppColors.onWarningContainer,
+              ),
+            ),
+          ),
+        ],
       ),
       child: problem.courses.isEmpty || problem.lecturers.isEmpty
           ? const EmptyStatePanel(
@@ -135,7 +171,55 @@ class _RequirementsMatrixTabState extends State<RequirementsMatrixTab> {
               title: 'Courses and lecturers required',
               description: 'Add at least one course and one lecturer in the Entities tab to edit teaching hours.',
             )
-          : _buildMatrixTable(context, cubit, problem),
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _buildMatrixTable(context, cubit, problem),
+                const SizedBox(height: 12),
+                _buildMatrixFooterNote(context, problem),
+              ],
+            ),
+    );
+  }
+
+  Widget _buildMatrixFooterNote(BuildContext context, Problem problem) {
+    final textTheme = Theme.of(context).textTheme;
+    final hasSessions = problem.totalSessions > 0;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: hasSessions
+            ? AppColors.successContainer.withValues(alpha: 0.65)
+            : AppColors.warningContainer.withValues(alpha: 0.75),
+        borderRadius: BorderRadius.circular(6),
+        border: Border.all(
+          color: (hasSessions ? AppColors.success : AppColors.warning)
+              .withValues(alpha: 0.25),
+        ),
+      ),
+      child: Row(
+        children: [
+          Icon(
+            hasSessions ? Icons.check_circle_outline : Icons.warning_amber,
+            size: 18,
+            color: hasSessions ? AppColors.success : AppColors.warning,
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              hasSessions
+                  ? 'All teaching hour cells are non-negative integers (${problem.totalSessions} weekly session hours assigned).'
+                  : 'Assign at least 1 weekly teaching hour to enable optimization.',
+              style: textTheme.bodySmall?.copyWith(
+                color: hasSessions
+                    ? AppColors.onSuccessContainer
+                    : AppColors.onWarningContainer,
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -146,11 +230,11 @@ class _RequirementsMatrixTabState extends State<RequirementsMatrixTab> {
   ) {
     final courses = problem.courses;
     final lecturers = problem.lecturers;
-    final tableWidth =
+    final minTableWidth =
         _lecturerColumnWidth +
         (courses.length * _courseColumnWidth) +
         _totalColumnWidth;
-    final bodyHeight = (lecturers.length * _rowHeight).clamp(104.0, 420.0);
+    final bodyHeight = (lecturers.length * _rowHeight).clamp(108.0, 432.0);
 
     final columnTotals = <String, int>{
       for (final course in courses)
@@ -161,91 +245,113 @@ class _RequirementsMatrixTabState extends State<RequirementsMatrixTab> {
         ),
     };
 
-    return Container(
-      decoration: BoxDecoration(
-        border: Border.all(color: AppColors.border),
-        borderRadius: BorderRadius.circular(6),
-      ),
-      child: Scrollbar(
-        controller: _horizontalController,
-        thumbVisibility: true,
-        child: SingleChildScrollView(
-          key: const ValueKey<String>('matrix-horizontal-scroll'),
-          controller: _horizontalController,
-          scrollDirection: Axis.horizontal,
-          child: SizedBox(
-            width: tableWidth,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                _buildHeaderRow(context, courses),
-                SizedBox(
-                  height: bodyHeight,
-                  child: Scrollbar(
-                    controller: _verticalController,
-                    thumbVisibility: lecturers.length > 8,
-                    child: ListView.builder(
-                      controller: _verticalController,
-                      itemCount: lecturers.length,
-                      itemExtent: _rowHeight,
-                      itemBuilder: (context, index) => _buildLecturerRow(
-                        context,
-                        cubit,
-                        problem,
-                        lecturers[index],
-                        courses,
-                        isLast: index == lecturers.length - 1,
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final availableWidth = constraints.hasBoundedWidth
+            ? constraints.maxWidth
+            : minTableWidth;
+        final tableWidth = availableWidth > minTableWidth
+            ? availableWidth
+            : minTableWidth;
+        final courseColWidth = availableWidth > minTableWidth
+            ? (tableWidth - _lecturerColumnWidth - _totalColumnWidth) /
+                  courses.length
+            : _courseColumnWidth;
+
+        return Container(
+          decoration: BoxDecoration(
+            border: Border.all(color: AppColors.border),
+            borderRadius: BorderRadius.circular(6),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: Scrollbar(
+            controller: _horizontalController,
+            thumbVisibility: tableWidth > availableWidth,
+            child: SingleChildScrollView(
+              key: const ValueKey<String>('matrix-horizontal-scroll'),
+              controller: _horizontalController,
+              scrollDirection: Axis.horizontal,
+              child: SizedBox(
+                width: tableWidth,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _buildHeaderRow(context, courses, courseColWidth),
+                    SizedBox(
+                      height: bodyHeight,
+                      child: Scrollbar(
+                        controller: _verticalController,
+                        thumbVisibility: lecturers.length > 8,
+                        child: ListView.builder(
+                          controller: _verticalController,
+                          itemCount: lecturers.length,
+                          itemExtent: _rowHeight,
+                          itemBuilder: (context, index) => _buildLecturerRow(
+                            context,
+                            cubit,
+                            problem,
+                            lecturers[index],
+                            courses,
+                            courseColWidth,
+                            isLast: index == lecturers.length - 1,
+                          ),
+                        ),
                       ),
                     ),
-                  ),
+                    _buildTotalsRow(
+                      context,
+                      courses,
+                      columnTotals,
+                      problem,
+                      courseColWidth,
+                    ),
+                  ],
                 ),
-                _buildTotalsRow(context, courses, columnTotals, problem),
-              ],
+              ),
             ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 
-  Widget _buildHeaderRow(BuildContext context, List<Course> courses) {
+  Widget _buildHeaderRow(
+    BuildContext context,
+    List<Course> courses,
+    double courseColWidth,
+  ) {
     final textTheme = Theme.of(context).textTheme;
 
     return Container(
-      height: 48,
+      height: 52,
       decoration: const BoxDecoration(
         color: AppColors.surfaceVariant,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(5)),
         border: Border(bottom: BorderSide(color: AppColors.border)),
       ),
       child: Row(
         children: [
           Container(
             width: _lecturerColumnWidth,
-            padding: const EdgeInsets.symmetric(horizontal: 12),
+            padding: const EdgeInsets.symmetric(horizontal: 16),
             alignment: Alignment.centerLeft,
-            decoration: const BoxDecoration(
-              border: Border(right: BorderSide(color: AppColors.border)),
-            ),
-            child: Text('Lecturer \\ Course', style: textTheme.labelMedium),
+            child: Text('Lecturer', style: textTheme.labelMedium),
           ),
           for (final course in courses)
             Tooltip(
               message: '${course.id}: ${course.name} (${course.department})',
               child: Container(
-                width: _courseColumnWidth,
+                width: courseColWidth,
                 padding: const EdgeInsets.symmetric(horizontal: 8),
                 alignment: Alignment.center,
-                decoration: const BoxDecoration(
-                  border: Border(right: BorderSide(color: AppColors.border)),
-                ),
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     Text(
                       course.id,
-                      style: AppTheme.monoSmall,
+                      style: AppTheme.monoMedium.copyWith(
+                        color: AppColors.primary,
+                      ),
                       overflow: TextOverflow.ellipsis,
                     ),
                     Text(
@@ -259,9 +365,15 @@ class _RequirementsMatrixTabState extends State<RequirementsMatrixTab> {
             ),
           Container(
             width: _totalColumnWidth,
-            padding: const EdgeInsets.symmetric(horizontal: 8),
-            alignment: Alignment.center,
-            child: Text('Row Total', style: textTheme.labelMedium),
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            alignment: Alignment.centerRight,
+            decoration: const BoxDecoration(
+              border: Border(left: BorderSide(color: AppColors.border)),
+            ),
+            child: Text(
+              'Row Total',
+              style: textTheme.labelMedium?.copyWith(color: AppColors.onSurface),
+            ),
           ),
         ],
       ),
@@ -273,7 +385,8 @@ class _RequirementsMatrixTabState extends State<RequirementsMatrixTab> {
     ProblemSetupCubit cubit,
     Problem problem,
     Lecturer lecturer,
-    List<Course> courses, {
+    List<Course> courses,
+    double courseColWidth, {
     required bool isLast,
   }) {
     final textTheme = Theme.of(context).textTheme;
@@ -294,45 +407,63 @@ class _RequirementsMatrixTabState extends State<RequirementsMatrixTab> {
         children: [
           Container(
             width: _lecturerColumnWidth,
-            padding: const EdgeInsets.symmetric(horizontal: 12),
+            padding: const EdgeInsets.symmetric(horizontal: 16),
             alignment: Alignment.centerLeft,
-            decoration: const BoxDecoration(
-              border: Border(right: BorderSide(color: AppColors.border)),
-            ),
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  lecturer.id,
-                  style: AppTheme.monoSmall,
+                  lecturer.name,
+                  style: textTheme.bodyMedium?.copyWith(
+                    fontWeight: FontWeight.w500,
+                  ),
                   overflow: TextOverflow.ellipsis,
                 ),
                 Text(
-                  lecturer.name,
-                  style: textTheme.bodySmall,
+                  '${lecturer.id} · ${lecturer.department}',
+                  style: textTheme.labelSmall,
                   overflow: TextOverflow.ellipsis,
                 ),
               ],
             ),
           ),
-          for (final course in courses)
-            Container(
-              width: _courseColumnWidth,
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-              decoration: const BoxDecoration(
-                border: Border(right: BorderSide(color: AppColors.border)),
-              ),
-              child: _buildCellField(cubit, lecturer.id, course.id),
+          for (final course in courses) ...[
+            Builder(
+              builder: (context) {
+                final hours = rowValues?[course.id] ?? 0;
+                return Container(
+                  width: courseColWidth,
+                  color: hours > 0
+                      ? AppColors.primaryContainer.withValues(alpha: 0.5)
+                      : null,
+                  alignment: Alignment.center,
+                  child: SizedBox(
+                    width: 64,
+                    child: _buildCellField(
+                      cubit,
+                      lecturer.id,
+                      course.id,
+                      isActive: hours > 0,
+                    ),
+                  ),
+                );
+              },
             ),
+          ],
           Container(
             width: _totalColumnWidth,
-            alignment: Alignment.center,
-            color: AppColors.surfaceVariant.withValues(alpha: 0.5),
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            alignment: Alignment.centerRight,
+            decoration: BoxDecoration(
+              color: AppColors.surfaceVariant.withValues(alpha: 0.4),
+              border: const Border(left: BorderSide(color: AppColors.border)),
+            ),
             child: Text(
-              '$rowTotal',
+              '$rowTotal hrs',
               style: AppTheme.monoMedium.copyWith(
-                color: rowTotal > 0 ? AppColors.primary : AppColors.muted,
+                fontWeight: FontWeight.w600,
+                color: rowTotal > 0 ? AppColors.onSurface : AppColors.muted,
               ),
             ),
           ),
@@ -344,11 +475,15 @@ class _RequirementsMatrixTabState extends State<RequirementsMatrixTab> {
   Widget _buildCellField(
     ProblemSetupCubit cubit,
     String lecturerId,
-    String courseId,
-  ) {
+    String courseId, {
+    required bool isActive,
+  }) {
     final key = _cellKey(lecturerId, courseId);
     final controller = _controllers[key]!;
     final focusNode = _focusNodes[key]!;
+    final activeBorderColor = isActive
+        ? AppColors.primary.withValues(alpha: 0.4)
+        : AppColors.border;
 
     return TextField(
       key: ValueKey<String>('matrix-cell-$lecturerId-$courseId'),
@@ -359,10 +494,21 @@ class _RequirementsMatrixTabState extends State<RequirementsMatrixTab> {
       inputFormatters: <TextInputFormatter>[
         FilteringTextInputFormatter.digitsOnly,
       ],
-      style: AppTheme.monoMedium,
-      decoration: const InputDecoration(
+      style: AppTheme.monoMedium.copyWith(
+        color: isActive ? AppColors.primary : AppColors.muted,
+        fontWeight: isActive ? FontWeight.w600 : FontWeight.w500,
+      ),
+      decoration: InputDecoration(
         isDense: true,
-        contentPadding: EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 6, vertical: 7),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(6),
+          borderSide: BorderSide(color: activeBorderColor),
+        ),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(6),
+          borderSide: BorderSide(color: activeBorderColor),
+        ),
       ),
       onChanged: (raw) {
         final trimmed = raw.trim();
@@ -381,6 +527,7 @@ class _RequirementsMatrixTabState extends State<RequirementsMatrixTab> {
     List<Course> courses,
     Map<String, int> columnTotals,
     Problem problem,
+    double courseColWidth,
   ) {
     final textTheme = Theme.of(context).textTheme;
 
@@ -388,44 +535,42 @@ class _RequirementsMatrixTabState extends State<RequirementsMatrixTab> {
       height: 46,
       decoration: const BoxDecoration(
         color: AppColors.surfaceVariant,
-        borderRadius: BorderRadius.vertical(bottom: Radius.circular(5)),
-        border: Border(top: BorderSide(color: AppColors.border)),
+        border: Border(top: BorderSide(color: AppColors.border, width: 2)),
       ),
       child: Row(
         children: [
           Container(
             width: _lecturerColumnWidth,
-            padding: const EdgeInsets.symmetric(horizontal: 12),
+            padding: const EdgeInsets.symmetric(horizontal: 16),
             alignment: Alignment.centerLeft,
-            decoration: const BoxDecoration(
-              border: Border(right: BorderSide(color: AppColors.border)),
+            child: Text(
+              'COLUMN TOTAL',
+              style: textTheme.labelMedium?.copyWith(color: AppColors.onSurface),
             ),
-            child: Text('Course Total', style: textTheme.labelMedium),
           ),
           for (final course in courses)
             Container(
-              width: _courseColumnWidth,
+              width: courseColWidth,
               alignment: Alignment.center,
-              decoration: const BoxDecoration(
-                border: Border(right: BorderSide(color: AppColors.border)),
-              ),
               child: Text(
-                '${columnTotals[course.id] ?? 0}',
+                '${columnTotals[course.id] ?? 0} hrs',
                 style: AppTheme.monoMedium.copyWith(
-                  color: (columnTotals[course.id] ?? 0) > 0
-                      ? AppColors.onSurface
-                      : AppColors.muted,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.primary,
                 ),
               ),
             ),
           Container(
             width: _totalColumnWidth,
-            alignment: Alignment.center,
-            color: AppColors.primaryContainer,
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            alignment: Alignment.centerRight,
+            decoration: const BoxDecoration(
+              border: Border(left: BorderSide(color: AppColors.border)),
+            ),
             child: Text(
-              '${problem.totalSessions}',
+              '${problem.totalSessions} hrs',
               style: AppTheme.monoMedium.copyWith(
-                color: AppColors.onPrimaryContainer,
+                color: AppColors.accent,
                 fontWeight: FontWeight.w600,
               ),
             ),

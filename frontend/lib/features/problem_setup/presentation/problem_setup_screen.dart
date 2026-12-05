@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/feedback_state.dart';
+import '../../../core/widgets/section_card.dart';
 import '../../../core/widgets/status_badge.dart';
 import '../cubit/problem_setup_cubit.dart';
 import '../models/problem_models.dart';
@@ -120,7 +121,7 @@ class _ProblemSetupViewState extends State<_ProblemSetupView>
 
         if (constraints.hasBoundedHeight) {
           return SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
+            padding: const EdgeInsets.all(16),
             child: content,
           );
         }
@@ -143,7 +144,7 @@ class _ProblemSetupViewState extends State<_ProblemSetupView>
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
         ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 560),
+          constraints: const BoxConstraints(maxWidth: 540),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -151,9 +152,9 @@ class _ProblemSetupViewState extends State<_ProblemSetupView>
                 'Scheduling Problem Definition',
                 style: textTheme.headlineMedium,
               ),
-              const SizedBox(height: 4),
+              const SizedBox(height: 2),
               Text(
-                'Define departments, courses, lecturers, classrooms, student groups, teaching hours, and working periods.',
+                'Define courses, lecturers, classrooms, student groups, teaching hours, and working periods.',
                 style: textTheme.bodySmall,
               ),
             ],
@@ -165,13 +166,23 @@ class _ProblemSetupViewState extends State<_ProblemSetupView>
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
             OutlinedButton.icon(
+              style: AppTheme.compactOutlinedButtonStyle,
               onPressed: cubit.importFromPicker,
-              icon: const Icon(Icons.file_upload_outlined, size: 18),
+              icon: const Icon(
+                Icons.upload_file_outlined,
+                size: 16,
+                color: AppColors.primary,
+              ),
               label: const Text('Import JSON'),
             ),
             OutlinedButton.icon(
+              style: AppTheme.compactOutlinedButtonStyle,
               onPressed: cubit.exportToJson,
-              icon: const Icon(Icons.file_download_outlined, size: 18),
+              icon: const Icon(
+                Icons.download_outlined,
+                size: 16,
+                color: AppColors.primary,
+              ),
               label: const Text('Export JSON'),
             ),
             PopupMenuButton<SampleDataset>(
@@ -185,10 +196,8 @@ class _ProblemSetupViewState extends State<_ProblemSetupView>
                   ),
               ],
               child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 10,
-                ),
+                height: 32,
+                padding: const EdgeInsets.symmetric(horizontal: 12),
                 decoration: BoxDecoration(
                   color: AppColors.surface,
                   borderRadius: BorderRadius.circular(6),
@@ -199,18 +208,20 @@ class _ProblemSetupViewState extends State<_ProblemSetupView>
                   children: [
                     const Icon(
                       Icons.dataset_outlined,
-                      size: 18,
-                      color: AppColors.onSurface,
+                      size: 16,
+                      color: AppColors.primary,
                     ),
-                    const SizedBox(width: 8),
+                    const SizedBox(width: 6),
                     Text(
                       'Load Sample',
-                      style: Theme.of(context).textTheme.labelLarge,
+                      style: textTheme.labelMedium?.copyWith(
+                        color: AppColors.onSurface,
+                      ),
                     ),
-                    const SizedBox(width: 4),
+                    const SizedBox(width: 2),
                     const Icon(
                       Icons.arrow_drop_down,
-                      size: 18,
+                      size: 16,
                       color: AppColors.onSurface,
                     ),
                   ],
@@ -218,6 +229,7 @@ class _ProblemSetupViewState extends State<_ProblemSetupView>
               ),
             ),
             OutlinedButton.icon(
+              style: AppTheme.compactOutlinedButtonStyle,
               onPressed: state.isValidatingServer
                   ? null
                   : cubit.validateWithBackend,
@@ -227,14 +239,23 @@ class _ProblemSetupViewState extends State<_ProblemSetupView>
                       height: 14,
                       child: CircularProgressIndicator(strokeWidth: 2),
                     )
-                  : const Icon(Icons.verified_outlined, size: 18),
+                  : const Icon(
+                      Icons.verified_outlined,
+                      size: 16,
+                      color: AppColors.primary,
+                    ),
               label: Text(
                 state.isValidatingServer ? 'Validating…' : 'Validate with API',
               ),
             ),
             OutlinedButton.icon(
+              style: AppTheme.compactDangerOutlinedButtonStyle,
               onPressed: cubit.clearProblem,
-              icon: const Icon(Icons.delete_sweep_outlined, size: 18),
+              icon: const Icon(
+                Icons.delete_outline,
+                size: 16,
+                color: AppColors.error,
+              ),
               label: const Text('Clear Problem'),
             ),
           ],
@@ -248,66 +269,41 @@ class _ProblemSetupViewState extends State<_ProblemSetupView>
         problem.workingSchedule.days.length *
         problem.workingSchedule.slots.length;
 
-    final cards = <Widget>[
-      MetricCard(
-        label: 'Courses',
-        value: '${problem.courses.length}',
-        tone: problem.courses.isEmpty ? StatusTone.warning : StatusTone.primary,
-      ),
-      MetricCard(
-        label: 'Lecturers',
-        value: '${problem.lecturers.length}',
-        tone: problem.lecturers.isEmpty
-            ? StatusTone.warning
-            : StatusTone.primary,
-      ),
-      MetricCard(
-        label: 'Classrooms',
-        value: '${problem.rooms.length}',
-        tone: problem.rooms.isEmpty ? StatusTone.warning : StatusTone.primary,
-      ),
-      MetricCard(
-        label: 'Student Groups',
-        value: '${problem.studentGroups.length}',
-        tone: StatusTone.neutral,
-      ),
-      MetricCard(
-        label: 'Weekly Slots',
-        value: '$weeklySlots',
-        tone: weeklySlots == 0 ? StatusTone.error : StatusTone.accent,
-      ),
-      MetricCard(
-        label: 'Total Sessions',
-        value: '${problem.totalSessions}',
-        tone: problem.totalSessions == 0
-            ? StatusTone.warning
-            : StatusTone.success,
-      ),
-    ];
-
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        if (constraints.maxWidth >= 900) {
-          return Row(
-            children: [
-              for (var i = 0; i < cards.length; i++) ...[
-                Expanded(child: cards[i]),
-                if (i < cards.length - 1) const SizedBox(width: 12),
-              ],
-            ],
-          );
-        }
-
-        final columns = constraints.maxWidth >= 560 ? 3 : 2;
-        final itemWidth = (constraints.maxWidth - (columns - 1) * 12) / columns;
-        return Wrap(
-          spacing: 12,
-          runSpacing: 12,
-          children: [
-            for (final card in cards) SizedBox(width: itemWidth, child: card),
-          ],
-        );
-      },
+    return SummaryStrip(
+      cells: <SummaryCellData>[
+        (
+          label: 'Courses',
+          value: '${problem.courses.length}',
+          valueColor: problem.courses.isEmpty ? AppColors.warning : null,
+        ),
+        (
+          label: 'Lecturers',
+          value: '${problem.lecturers.length}',
+          valueColor: problem.lecturers.isEmpty ? AppColors.warning : null,
+        ),
+        (
+          label: 'Classrooms',
+          value: '${problem.rooms.length}',
+          valueColor: problem.rooms.isEmpty ? AppColors.warning : null,
+        ),
+        (
+          label: 'Groups',
+          value: '${problem.studentGroups.length}',
+          valueColor: null,
+        ),
+        (
+          label: 'Weekly Slots',
+          value: '$weeklySlots',
+          valueColor: weeklySlots == 0 ? AppColors.error : AppColors.accent,
+        ),
+        (
+          label: 'Total Sessions',
+          value: '${problem.totalSessions}',
+          valueColor: problem.totalSessions == 0
+              ? AppColors.warning
+              : AppColors.primary,
+        ),
+      ],
     );
   }
 
@@ -316,23 +312,18 @@ class _ProblemSetupViewState extends State<_ProblemSetupView>
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
-        Container(
-          decoration: BoxDecoration(
-            color: AppColors.surface,
-            borderRadius: BorderRadius.circular(8),
-            border: Border.all(color: AppColors.border),
-          ),
-          child: TabBar(
-            controller: _tabController,
-            isScrollable: true,
-            tabAlignment: TabAlignment.start,
-            tabs: const <Tab>[
-              Tab(text: 'Entities'),
-              Tab(text: 'Groups & Electives'),
-              Tab(text: 'Requirements Matrix'),
-              Tab(text: 'Working Schedule'),
-            ],
-          ),
+        TabBar(
+          controller: _tabController,
+          isScrollable: true,
+          tabAlignment: TabAlignment.start,
+          indicatorSize: TabBarIndicatorSize.label,
+          labelPadding: const EdgeInsets.only(right: 24),
+          tabs: const <Tab>[
+            Tab(text: 'Entities'),
+            Tab(text: 'Groups & Electives'),
+            Tab(text: 'Requirements Matrix'),
+            Tab(text: 'Working Schedule'),
+          ],
         ),
         const SizedBox(height: 16),
         AnimatedBuilder(
@@ -392,8 +383,15 @@ class _ProblemSetupViewState extends State<_ProblemSetupView>
       badgeLabel = 'Valid Problem';
     }
 
+    final p = state.problem;
+    final summaryText = errors.isEmpty
+        ? '${p.courses.length} courses, ${p.lecturers.length} lecturers, '
+              '${p.rooms.length} classrooms, ${p.studentGroups.length} student groups, '
+              'and ${p.totalSessions} weekly teaching hours configured.'
+        : 'Resolve validation errors before starting optimization.';
+
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
       decoration: BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(8),
@@ -412,22 +410,51 @@ class _ProblemSetupViewState extends State<_ProblemSetupView>
               Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  StatusBadge(label: badgeLabel, tone: badgeTone),
-                  const SizedBox(width: 12),
-                  Text(
+                  Icon(
                     errors.isEmpty
-                        ? 'Problem satisfies scheduling schema and domain constraints.'
-                        : 'Resolve validation errors before starting optimization.',
-                    style: textTheme.bodySmall,
+                        ? Icons.check_circle_outline
+                        : Icons.error_outline,
+                    size: 20,
+                    color: errors.isEmpty ? AppColors.success : AppColors.error,
+                  ),
+                  const SizedBox(width: 10),
+                  Flexible(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              errors.isEmpty
+                                  ? 'Problem Definition Valid'
+                                  : 'Validation Issues Detected',
+                              style: textTheme.titleSmall,
+                            ),
+                            const SizedBox(width: 8),
+                            StatusBadge(label: badgeLabel, tone: badgeTone),
+                          ],
+                        ),
+                        const SizedBox(height: 2),
+                        Text(summaryText, style: textTheme.bodySmall),
+                      ],
+                    ),
                   ),
                 ],
               ),
-              FilledButton.icon(
+              FilledButton(
                 onPressed: state.canStartOptimization
                     ? () => widget.onContinueToOptimize?.call()
                     : null,
-                icon: const Icon(Icons.arrow_forward, size: 18),
-                label: const Text('Continue to Optimization'),
+                child: const Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text('Continue to Optimization'),
+                    SizedBox(width: 8),
+                    Icon(Icons.arrow_forward, size: 18),
+                  ],
+                ),
               ),
             ],
           ),
