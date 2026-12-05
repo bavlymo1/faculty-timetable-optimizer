@@ -372,7 +372,6 @@ class _TimetableGridState extends State<TimetableGrid> {
 
   static const double _slotColumnWidth = 88;
   static const double _dayColumnWidth = 176;
-  static const double _maxGridBodyHeight = 520;
 
   @override
   void dispose() {
@@ -430,8 +429,8 @@ class _TimetableGridState extends State<TimetableGrid> {
                   children: [
                     _buildHeaderRow(context, days),
                     ConstrainedBox(
-                      constraints: const BoxConstraints(
-                        maxHeight: _maxGridBodyHeight,
+                      constraints: BoxConstraints(
+                        maxHeight: MediaQuery.sizeOf(context).height,
                       ),
                       child: Scrollbar(
                         controller: _verticalController,

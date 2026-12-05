@@ -749,7 +749,11 @@ void main() {
       },
     );
 
-    for (final viewport in const <Size>[Size(1280, 720), Size(1024, 768)]) {
+    for (final viewport in const <Size>[
+      Size(1280, 720),
+      Size(1024, 768),
+      Size(2560, 1440),
+    ]) {
       testWidgets(
         'renders stress data (long IDs, 3 overlapping conflicts, 200k history) with zero overflow at ${viewport.width.toInt()}x${viewport.height.toInt()}',
         (WidgetTester tester) async {
@@ -809,7 +813,14 @@ void main() {
             },
             workingSchedule: WorkingSchedule(
               days: WorkingSchedule.validDays,
-              slots: <String>['09:00', '10:00'],
+              slots: <String>[
+                '09:00',
+                '10:00',
+                '11:00',
+                '12:00',
+                '13:00',
+                '14:00',
+              ],
             ),
           );
 
@@ -936,6 +947,9 @@ void main() {
           await _pumpResultsScreen(tester, job: stressJob, size: viewport);
           expect(tester.takeException(), isNull);
           expect(find.text('Conflict'), findsNWidgets(3));
+          if (viewport.height == 1440) {
+            expect(find.text('14:00').hitTestable(), findsOneWidget);
+          }
 
           await tester.tap(find.text('Constraint Analysis'));
           await tester.pumpAndSettle();
