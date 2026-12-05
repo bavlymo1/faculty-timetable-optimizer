@@ -434,11 +434,14 @@ class _ProblemSetupViewState extends State<_ProblemSetupView>
       badgeLabel = 'Valid Problem';
     }
 
+    String pluralize(int n, String unit) => n == 1 ? '1 $unit' : '$n ${unit}s';
     final p = state.problem;
     final summaryText = errors.isEmpty
-        ? '${p.courses.length} courses, ${p.lecturers.length} lecturers, '
-              '${p.rooms.length} classrooms, ${p.studentGroups.length} student groups, '
-              'and ${p.totalSessions} weekly teaching hours configured.'
+        ? '${pluralize(p.courses.length, 'course')}, '
+              '${pluralize(p.lecturers.length, 'lecturer')}, '
+              '${pluralize(p.rooms.length, 'classroom')}, '
+              '${pluralize(p.studentGroups.length, 'student group')}, '
+              'and ${pluralize(p.totalSessions, 'weekly teaching hour')} configured.'
         : 'Resolve validation errors before starting optimization.';
 
     return Container(
@@ -474,8 +477,10 @@ class _ProblemSetupViewState extends State<_ProblemSetupView>
                       crossAxisAlignment: CrossAxisAlignment.start,
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Row(
-                          mainAxisSize: MainAxisSize.min,
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 4,
+                          crossAxisAlignment: WrapCrossAlignment.center,
                           children: [
                             Text(
                               errors.isEmpty
@@ -483,7 +488,6 @@ class _ProblemSetupViewState extends State<_ProblemSetupView>
                                   : 'Validation Issues Detected',
                               style: textTheme.titleSmall,
                             ),
-                            const SizedBox(width: 8),
                             StatusBadge(label: badgeLabel, tone: badgeTone),
                           ],
                         ),

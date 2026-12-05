@@ -617,7 +617,13 @@ class _StudentGroupDialogState extends State<_StudentGroupDialog> {
                     children: [
                       for (final course in widget.courses)
                         FilterChip(
-                          label: Text('${course.id} · ${course.name}'),
+                          label: ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 400),
+                            child: Text(
+                              '${course.id} · ${course.name}',
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
                           selected: _selectedCourseIds.contains(course.id),
                           onSelected: (selected) {
                             setState(() {

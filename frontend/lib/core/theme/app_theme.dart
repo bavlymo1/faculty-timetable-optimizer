@@ -274,6 +274,12 @@ abstract final class AppTheme {
       indicator: const UnderlineTabIndicator(
         borderSide: BorderSide(color: AppColors.primary, width: 2),
       ),
+      overlayColor: WidgetStateProperty.resolveWith<Color?>((states) {
+        if (states.contains(WidgetState.hovered)) {
+          return AppColors.primary.withValues(alpha: 0.05);
+        }
+        return Colors.transparent;
+      }),
       dividerColor: AppColors.border,
       dividerHeight: 1,
       labelStyle: _inter(14, FontWeight.w500, 20),

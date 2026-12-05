@@ -115,10 +115,14 @@ class _OptimizationWorkspaceState extends State<_OptimizationWorkspace> {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
+            Wrap(
+              spacing: 12,
+              runSpacing: 8,
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
               children: [
-                Expanded(
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 640),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -134,7 +138,6 @@ class _OptimizationWorkspaceState extends State<_OptimizationWorkspace> {
                     ],
                   ),
                 ),
-                const SizedBox(width: 12),
                 _WorkspaceStatePill(
                   label: statusInfo.label,
                   dotColor: state.activeStatus == null
@@ -729,6 +732,9 @@ class _ProblemReadinessBanner extends StatelessWidget {
         submittedProblemVersion != null &&
         submittedProblemVersion != problemVersion;
 
+    String countLabel(int count, String singular) =>
+        count == 1 ? '1 $singular' : '$count ${singular}s';
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -736,8 +742,10 @@ class _ProblemReadinessBanner extends StatelessWidget {
           tone: StatusTone.success,
           title: 'Problem Ready (v$problemVersion)',
           message:
-              '${problem.courses.length} courses, ${problem.lecturers.length} lecturers, '
-              '${problem.rooms.length} rooms, ${problem.totalSessions} scheduled sessions.',
+              '${countLabel(problem.courses.length, 'course')}, '
+              '${countLabel(problem.lecturers.length, 'lecturer')}, '
+              '${countLabel(problem.rooms.length, 'room')}, '
+              '${countLabel(problem.totalSessions, 'scheduled session')}.',
         ),
         if (showStaleBanner) ...[
           const SizedBox(height: 10),

@@ -151,14 +151,16 @@ class _JobHistoryDialogState extends State<JobHistoryDialog> {
 
     if (state.historyError != null) {
       return Center(
-        child: FeedbackBanner(
-          tone: StatusTone.error,
-          title: 'Failed to Load Job History',
-          message: state.historyError!,
-          action: OutlinedButton(
-            style: AppTheme.compactOutlinedButtonStyle,
-            onPressed: () => cubit.loadHistory(limit: limit, offset: offset),
-            child: const Text('Retry'),
+        child: SingleChildScrollView(
+          child: FeedbackBanner(
+            tone: StatusTone.error,
+            title: 'Failed to Load Job History',
+            message: state.historyError!,
+            action: OutlinedButton(
+              style: AppTheme.compactOutlinedButtonStyle,
+              onPressed: () => cubit.loadHistory(limit: limit, offset: offset),
+              child: const Text('Retry'),
+            ),
           ),
         ),
       );
@@ -167,10 +169,12 @@ class _JobHistoryDialogState extends State<JobHistoryDialog> {
     final page = state.historyPage;
     if (page == null || page.items.isEmpty) {
       return const Center(
-        child: EmptyStatePanel(
-          icon: Icons.history_toggle_off,
-          title: 'No Optimization Jobs Recorded',
-          description: 'Submitted GA, MA, and Compare jobs will appear here so you can reopen or inspect them.',
+        child: SingleChildScrollView(
+          child: EmptyStatePanel(
+            icon: Icons.history_toggle_off,
+            title: 'No Optimization Jobs Recorded',
+            description: 'Submitted GA, MA, and Compare jobs will appear here so you can reopen or inspect them.',
+          ),
         ),
       );
     }

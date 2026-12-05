@@ -93,10 +93,12 @@ class StatusBadge extends StatelessWidget {
             ),
             const SizedBox(width: 6),
           ],
-          Text(
-            label,
-            style: baseStyle?.copyWith(color: palette.foreground),
-            overflow: TextOverflow.ellipsis,
+          Flexible(
+            child: Text(
+              label,
+              style: baseStyle?.copyWith(color: palette.foreground),
+              overflow: TextOverflow.ellipsis,
+            ),
           ),
         ],
       ),
