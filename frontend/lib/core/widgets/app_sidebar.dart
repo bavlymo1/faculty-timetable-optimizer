@@ -90,8 +90,8 @@ class AppSidebar extends StatelessWidget {
                             : AppColors.surfaceVariant,
                         child: Padding(
                           padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 10,
+                            horizontal: 8,
+                            vertical: 8,
                           ),
                           child: Row(
                             children: [
@@ -102,7 +102,7 @@ class AppSidebar extends StatelessWidget {
                                     ? AppColors.primary
                                     : AppColors.onSurfaceVariant,
                               ),
-                              const SizedBox(width: 10),
+                              const SizedBox(width: 8),
                               Expanded(
                                 child: Text(
                                   items[i].label,
@@ -110,9 +110,7 @@ class AppSidebar extends StatelessWidget {
                                     color: i == selectedIndex
                                         ? AppColors.primary
                                         : AppColors.onSurfaceVariant,
-                                    fontWeight: i == selectedIndex
-                                        ? FontWeight.w600
-                                        : FontWeight.w500,
+                                    fontWeight: FontWeight.w500,
                                   ),
                                   overflow: TextOverflow.ellipsis,
                                 ),
@@ -133,10 +131,7 @@ class AppSidebar extends StatelessWidget {
             decoration: const BoxDecoration(
               border: Border(top: BorderSide(color: AppColors.border)),
             ),
-            child: Text(
-              'GA & MA Engine · v1.0',
-              style: AppTheme.monoSmall.copyWith(color: AppColors.muted),
-            ),
+            child: Text('GA & MA Engine · v1.0', style: textTheme.labelSmall),
           ),
         ],
       ),
