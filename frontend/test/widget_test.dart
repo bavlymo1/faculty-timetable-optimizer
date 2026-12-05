@@ -10,8 +10,12 @@ import 'package:frontend/core/network/api_client.dart';
 import 'package:frontend/core/theme/app_theme.dart';
 
 void main() {
-  Future<void> pumpApp(WidgetTester tester, ApiClient apiClient) async {
-    tester.view.physicalSize = const Size(1440, 900);
+  Future<void> pumpApp(
+    WidgetTester tester,
+    ApiClient apiClient, {
+    Size size = const Size(1440, 900),
+  }) async {
+    tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
@@ -73,6 +77,39 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('API: ok'), findsOneWidget);
   });
+
+  for (final viewport in const <Size>[
+    Size(1366, 768),
+    Size(1280, 720),
+    Size(1024, 768),
+    Size(853, 480),
+  ]) {
+    testWidgets(
+      'navigates cleanly without overflow at ${viewport.width.toInt()}x${viewport.height.toInt()}',
+      (WidgetTester tester) async {
+        final apiClient = ApiClient(
+          baseUrl: 'http://localhost:8000',
+          httpClient: MockClient(
+            (_) async => http.Response(jsonEncode({'status': 'ok'}), 200),
+          ),
+        );
+
+        await pumpApp(tester, apiClient, size: viewport);
+        expect(tester.takeException(), isNull);
+        expect(find.text('Scheduling Problem Definition'), findsOneWidget);
+
+        await tester.tap(find.text('Optimize').first);
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        expect(find.text('Algorithm Execution Workspace'), findsOneWidget);
+
+        await tester.tap(find.text('Results').first);
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        expect(find.text('Optimization Results'), findsOneWidget);
+      },
+    );
+  }
 
   test(
     'ApiClient handles non-200 responses and relative production URLs',

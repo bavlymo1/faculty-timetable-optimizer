@@ -521,5 +521,39 @@ void main() {
         },
       );
     }
+
+    testWidgets(
+      'confirms before clearing a populated problem and cancels safely',
+      (WidgetTester tester) async {
+        final cubit = ProblemSetupCubit(
+          apiClient: _okApiClient(),
+          assetBundle: _FileAssetBundle(),
+          initialProblem: _readSample('assets/samples/sample_small.json'),
+        );
+        addTearDown(cubit.close);
+
+        await pumpSetupScreen(
+          tester,
+          cubit: cubit,
+          size: const Size(1280, 720),
+        );
+        expect(cubit.state.problem.courses.length, 2);
+
+        await tester.tap(find.widgetWithText(OutlinedButton, 'Clear Problem'));
+        await tester.pumpAndSettle();
+        expect(find.text('Clear Problem Definition?'), findsOneWidget);
+
+        await tester.tap(find.widgetWithText(OutlinedButton, 'Cancel'));
+        await tester.pumpAndSettle();
+        expect(find.text('Clear Problem Definition?'), findsNothing);
+        expect(cubit.state.problem.courses.length, 2);
+
+        await tester.tap(find.widgetWithText(OutlinedButton, 'Clear Problem'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.widgetWithText(FilledButton, 'Clear Problem'));
+        await tester.pumpAndSettle();
+        expect(cubit.state.problem.courses, isEmpty);
+      },
+    );
   });
 }

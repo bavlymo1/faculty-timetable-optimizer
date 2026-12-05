@@ -21,12 +21,13 @@ Job _loadJobFixture(String relativePath) {
 Future<void> _pumpResultsScreen(
   WidgetTester tester, {
   Job? job,
+  Size size = const Size(1440, 1000),
   bool isProblemModifiedSinceJob = false,
   VoidCallback? onNavigateToSetup,
   VoidCallback? onNavigateToOptimize,
   VoidCallback? onOpenHistory,
 }) async {
-  tester.view.physicalSize = const Size(1440, 1000);
+  tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1.0;
   addTearDown(tester.view.resetPhysicalSize);
   addTearDown(tester.view.resetDevicePixelRatio);
@@ -700,5 +701,258 @@ void main() {
         expect(find.byType(LineChart), findsNWidgets(2));
       },
     );
+
+    testWidgets(
+      'renders MA-only 1-point ComparisonTab without GA chart legend or overflow',
+      (WidgetTester tester) async {
+        final job = _buildCustomJob(
+          algorithm: OptimizationMode.ma,
+          ga: null,
+          ma: const AlgorithmResult(
+            algorithm: AlgorithmType.ma,
+            feasible: true,
+            fitness: Fitness(hardViolations: 0, softPenalty: 0),
+            constraintBreakdown: Breakdown(
+              lecturerConflicts: 0,
+              roomConflicts: 0,
+              groupConflicts: 0,
+              electiveOverlaps: 0,
+              studentGaps: 0,
+            ),
+            assignments: <Assignment>[],
+            metrics: Metrics(
+              elapsedMs: 110,
+              generations: 12,
+              fitnessEvaluations: 1040,
+              seed: 42,
+              stopReason: StopReason.optimal,
+            ),
+            history: <HistoryPoint>[
+              HistoryPoint(
+                generation: 12,
+                fitnessEvaluations: 1040,
+                fitness: Fitness(hardViolations: 0, softPenalty: 0),
+                elapsedMs: 110,
+              ),
+            ],
+            constraintDetails: <ConstraintDetail>[],
+          ),
+        );
+
+        await _pumpResultsScreen(tester, job: job, size: const Size(1366, 768));
+        await tester.tap(find.text('Comparison'));
+        await tester.pumpAndSettle();
+
+        expect(tester.takeException(), isNull);
+        expect(find.byType(LineChart), findsNWidgets(2));
+        expect(find.text('110 ms'), findsOneWidget);
+      },
+    );
+
+    for (final viewport in const <Size>[Size(1280, 720), Size(1024, 768)]) {
+      testWidgets(
+        'renders stress data (long IDs, 3 overlapping conflicts, 200k history) with zero overflow at ${viewport.width.toInt()}x${viewport.height.toInt()}',
+        (WidgetTester tester) async {
+          const longProblem = Problem(
+            courses: <Course>[
+              Course(
+                id: 'CS-ADV-401-ARCHITECTURES-ENTERPRISE-DISTRIBUTED-SYSTEMS-MOD1',
+                name: 'Distributed Systems and Cloud Computing Seminar',
+                department: 'Department of Computer Science',
+              ),
+              Course(
+                id: 'AI-OPT-502-METAHEURISTIC-COMPUTATION-MOD2',
+                name: 'Evolutionary Computation and Combinatorial Optimization',
+                department: 'Department of Artificial Intelligence',
+              ),
+              Course(
+                id: 'SE-VER-310-QUALITY',
+                name: 'Formal Verification and Automated Software Testing',
+                department: 'Software Engineering',
+              ),
+            ],
+            lecturers: <Lecturer>[
+              Lecturer(
+                id: 'L_LONG_1',
+                name: 'Prof. Dr. Augusta Ada King-Noel Countess of Lovelace',
+                department: 'CS',
+              ),
+            ],
+            rooms: <Classroom>[
+              Classroom(
+                id: 'BLDG_A_101',
+                name: 'Main Engineering Amphitheater Hall 101',
+              ),
+            ],
+            studentGroups: <StudentGroup>[
+              StudentGroup(
+                id: 'GRP_HONORS_Y4',
+                name: 'Fourth Year Honors Computer Science Cohort',
+                mandatoryCourseIds: <String>[
+                  'CS-ADV-401-ARCHITECTURES-ENTERPRISE-DISTRIBUTED-SYSTEMS-MOD1',
+                ],
+              ),
+            ],
+            electivePairs: <ElectivePair>[
+              ElectivePair(
+                first: 'CS-ADV-401-ARCHITECTURES-ENTERPRISE-DISTRIBUTED-SYSTEMS-MOD1',
+                second: 'AI-OPT-502-METAHEURISTIC-COMPUTATION-MOD2',
+              ),
+            ],
+            requirementsMatrix: <String, Map<String, int>>{
+              'L_LONG_1': <String, int>{
+                'CS-ADV-401-ARCHITECTURES-ENTERPRISE-DISTRIBUTED-SYSTEMS-MOD1':
+                    1,
+                'AI-OPT-502-METAHEURISTIC-COMPUTATION-MOD2': 1,
+                'SE-VER-310-QUALITY': 1,
+              },
+            },
+            workingSchedule: WorkingSchedule(
+              days: WorkingSchedule.validDays,
+              slots: <String>['09:00', '10:00'],
+            ),
+          );
+
+          final history = <HistoryPoint>[
+            for (var g = 0; g < 20; g++)
+              HistoryPoint(
+                generation: g * 10,
+                fitnessEvaluations: (g + 1) * 10000,
+                fitness: Fitness(
+                  hardViolations: g < 18 ? 2 : 1,
+                  softPenalty: 60 - g * 2,
+                ),
+                elapsedMs: (g + 1) * 700,
+              ),
+          ];
+
+          final stressJob = Job(
+            jobId: 'stress_job_1',
+            algorithm: OptimizationMode.compare,
+            status: JobStatus.completed,
+            createdAt: DateTime.utc(2026, 12, 4, 10),
+            startedAt: DateTime.utc(2026, 12, 4, 10, 0, 1),
+            finishedAt: DateTime.utc(2026, 12, 4, 10, 0, 15),
+            problem: longProblem,
+            config: const OptimizationConfig(),
+            progress: null,
+            results: JobResults(
+              ga: AlgorithmResult(
+                algorithm: AlgorithmType.ga,
+                feasible: false,
+                fitness: const Fitness(hardViolations: 1, softPenalty: 12),
+                constraintBreakdown: const Breakdown(
+                  lecturerConflicts: 1,
+                  roomConflicts: 0,
+                  groupConflicts: 0,
+                  electiveOverlaps: 1,
+                  studentGaps: 7,
+                ),
+                assignments: const <Assignment>[
+                  Assignment(
+                    sessionId: 'S1',
+                    courseId: 'CS-ADV-401-ARCHITECTURES-ENTERPRISE-DISTRIBUTED-SYSTEMS-MOD1',
+                    lecturerId: 'L_LONG_1',
+                    roomId: 'BLDG_A_101',
+                    day: 'Sunday',
+                    slot: '09:00',
+                    groupIds: <String>['GRP_HONORS_Y4'],
+                  ),
+                  Assignment(
+                    sessionId: 'S2',
+                    courseId: 'AI-OPT-502-METAHEURISTIC-COMPUTATION-MOD2',
+                    lecturerId: 'L_LONG_1',
+                    roomId: 'BLDG_A_101',
+                    day: 'Sunday',
+                    slot: '09:00',
+                    groupIds: <String>['GRP_HONORS_Y4'],
+                  ),
+                  Assignment(
+                    sessionId: 'S3',
+                    courseId: 'SE-VER-310-QUALITY',
+                    lecturerId: 'L_LONG_1',
+                    roomId: 'BLDG_A_101',
+                    day: 'Sunday',
+                    slot: '09:00',
+                    groupIds: <String>['GRP_HONORS_Y4'],
+                  ),
+                ],
+                metrics: const Metrics(
+                  elapsedMs: 14820,
+                  generations: 200,
+                  fitnessEvaluations: 200000,
+                  seed: 42,
+                  stopReason: StopReason.evaluationBudget,
+                ),
+                history: history,
+                constraintDetails: const <ConstraintDetail>[
+                  ConstraintDetail(
+                    kind: ConstraintKind.lecturerConflict,
+                    resourceIds: <String>['L_LONG_1'],
+                    day: 'Sunday',
+                    slots: <String>['09:00'],
+                    sessionIds: <String>['S1', 'S2', 'S3'],
+                    count: 1,
+                  ),
+                  ConstraintDetail(
+                    kind: ConstraintKind.electiveOverlap,
+                    resourceIds: <String>[
+                      'CS-ADV-401-ARCHITECTURES-ENTERPRISE-DISTRIBUTED-SYSTEMS-MOD1',
+                      'AI-OPT-502-METAHEURISTIC-COMPUTATION-MOD2',
+                    ],
+                    day: 'Sunday',
+                    slots: <String>['09:00'],
+                    sessionIds: <String>['S1', 'S2'],
+                    count: 1,
+                  ),
+                ],
+              ),
+              ma: AlgorithmResult(
+                algorithm: AlgorithmType.ma,
+                feasible: true,
+                fitness: const Fitness(hardViolations: 0, softPenalty: 5),
+                constraintBreakdown: const Breakdown(
+                  lecturerConflicts: 0,
+                  roomConflicts: 0,
+                  groupConflicts: 0,
+                  electiveOverlaps: 1,
+                  studentGaps: 0,
+                ),
+                assignments: const <Assignment>[],
+                metrics: const Metrics(
+                  elapsedMs: 13800,
+                  generations: 190,
+                  fitnessEvaluations: 190000,
+                  seed: 42,
+                  stopReason: StopReason.maxGenerations,
+                ),
+                history: history,
+                constraintDetails: const <ConstraintDetail>[],
+              ),
+            ),
+            error: null,
+          );
+
+          await _pumpResultsScreen(tester, job: stressJob, size: viewport);
+          expect(tester.takeException(), isNull);
+          expect(find.text('Conflict'), findsNWidgets(3));
+
+          await tester.tap(find.text('Constraint Analysis'));
+          await tester.pumpAndSettle();
+          expect(tester.takeException(), isNull);
+          expect(find.text('1 Violation'), findsOneWidget);
+
+          await tester.tap(find.text('Comparison'));
+          await tester.pumpAndSettle();
+          expect(tester.takeException(), isNull);
+          expect(find.byType(LineChart), findsNWidgets(2));
+
+          await tester.ensureVisible(find.text('By Generations'));
+          await tester.tap(find.text('By Generations'));
+          await tester.pumpAndSettle();
+          expect(tester.takeException(), isNull);
+        },
+      );
+    }
   });
 }
