@@ -68,7 +68,7 @@ class ConstraintAnalysisTab extends StatelessWidget {
               subtitle: 'Must Equal 0',
               showHeaderDivider: true,
               trailing: Text(
-                '${fitness.hardViolations} Violations',
+                '${fitness.hardViolations} ${fitness.hardViolations == 1 ? 'Violation' : 'Violations'}',
                 style: AppTheme.monoSmall.copyWith(
                   color: fitness.hardViolations == 0
                       ? AppColors.success
@@ -174,7 +174,7 @@ class ConstraintAnalysisTab extends StatelessWidget {
         SectionCard(
           title: 'Constraint Violation Details',
           subtitle:
-              '${result.constraintDetails.length} recorded detail(s) resolved against job problem snapshot',
+              '${result.constraintDetails.length} recorded ${result.constraintDetails.length == 1 ? 'detail' : 'details'} resolved against job problem snapshot',
           child: result.constraintDetails.isEmpty
               ? const EmptyStatePanel(
                   icon: Icons.verified_outlined,
@@ -290,7 +290,7 @@ class _BreakdownRow extends StatelessWidget {
   }
 }
 
-class _ConstraintDetailsTable extends StatelessWidget {
+class _ConstraintDetailsTable extends StatefulWidget {
   const _ConstraintDetailsTable({
     required this.details,
     required this.problemIndex,
@@ -298,6 +298,20 @@ class _ConstraintDetailsTable extends StatelessWidget {
 
   final List<ConstraintDetail> details;
   final ProblemIndex problemIndex;
+
+  @override
+  State<_ConstraintDetailsTable> createState() =>
+      _ConstraintDetailsTableState();
+}
+
+class _ConstraintDetailsTableState extends State<_ConstraintDetailsTable> {
+  final ScrollController _horizontalController = ScrollController();
+
+  @override
+  void dispose() {
+    _horizontalController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -312,39 +326,44 @@ class _ConstraintDetailsTable extends StatelessWidget {
             borderRadius: BorderRadius.circular(6),
           ),
           clipBehavior: Clip.antiAlias,
-          child: SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: ConstrainedBox(
-              constraints: BoxConstraints(
-                minWidth: constraints.hasBoundedWidth
-                    ? constraints.maxWidth
-                    : 760,
-              ),
-              child: DataTable(
-                headingRowColor: WidgetStateProperty.all(
-                  AppColors.surfaceVariant,
+          child: Scrollbar(
+            controller: _horizontalController,
+            thumbVisibility: true,
+            child: SingleChildScrollView(
+              controller: _horizontalController,
+              scrollDirection: Axis.horizontal,
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  minWidth: constraints.hasBoundedWidth
+                      ? constraints.maxWidth
+                      : 760,
                 ),
-                headingRowHeight: 38,
-                dataRowMinHeight: 44,
-                dataRowMaxHeight: 52,
-                columnSpacing: 20,
-                horizontalMargin: 14,
-                border: const TableBorder(
-                  horizontalInside: BorderSide(color: AppColors.border),
+                child: DataTable(
+                  headingRowColor: WidgetStateProperty.all(
+                    AppColors.surfaceVariant,
+                  ),
+                  headingRowHeight: 38,
+                  dataRowMinHeight: 44,
+                  dataRowMaxHeight: 68,
+                  columnSpacing: 20,
+                  horizontalMargin: 14,
+                  border: const TableBorder(
+                    horizontalInside: BorderSide(color: AppColors.border),
+                  ),
+                  columns: [
+                    DataColumn(label: Text('Severity', style: headerStyle)),
+                    DataColumn(label: Text('Type', style: headerStyle)),
+                    DataColumn(label: Text('Resources', style: headerStyle)),
+                    DataColumn(label: Text('Day', style: headerStyle)),
+                    DataColumn(label: Text('Slots', style: headerStyle)),
+                    DataColumn(label: Text('Session IDs', style: headerStyle)),
+                    DataColumn(label: Text('Count', style: headerStyle)),
+                  ],
+                  rows: [
+                    for (final detail in widget.details)
+                      _buildRow(context, detail, textTheme),
+                  ],
                 ),
-                columns: [
-                  DataColumn(label: Text('Severity', style: headerStyle)),
-                  DataColumn(label: Text('Type', style: headerStyle)),
-                  DataColumn(label: Text('Resources', style: headerStyle)),
-                  DataColumn(label: Text('Day', style: headerStyle)),
-                  DataColumn(label: Text('Slots', style: headerStyle)),
-                  DataColumn(label: Text('Session IDs', style: headerStyle)),
-                  DataColumn(label: Text('Count', style: headerStyle)),
-                ],
-                rows: [
-                  for (final detail in details)
-                    _buildRow(context, detail, textTheme),
-                ],
               ),
             ),
           ),
@@ -360,8 +379,13 @@ class _ConstraintDetailsTable extends StatelessWidget {
   ) {
     final hard = detail.kind.isHard;
     final resolvedResources = detail.resourceIds
-        .map((id) => problemIndex.resolveResourceName(detail.kind, id))
+        .map((id) => widget.problemIndex.resolveResourceName(detail.kind, id))
         .join(', ');
+    final resourcesLabel = resolvedResources.isEmpty ? '—' : resolvedResources;
+    final slotsLabel = detail.slots.isEmpty ? '—' : detail.slots.join(', ');
+    final sessionsLabel = detail.sessionIds.isEmpty
+        ? '—'
+        : detail.sessionIds.join(', ');
 
     return DataRow(
       cells: [
@@ -383,24 +407,42 @@ class _ConstraintDetailsTable extends StatelessWidget {
           ),
         ),
         DataCell(
-          Text(
-            resolvedResources.isEmpty ? '—' : resolvedResources,
-            style: detail.kind == ConstraintKind.electiveOverlap
-                ? AppTheme.monoSmall.copyWith(color: AppColors.primary)
-                : textTheme.bodySmall?.copyWith(color: AppColors.onSurface),
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 320),
+            child: Tooltip(
+              message: resourcesLabel,
+              child: Text(
+                resourcesLabel,
+                style: detail.kind == ConstraintKind.electiveOverlap
+                    ? AppTheme.monoSmall.copyWith(color: AppColors.primary)
+                    : textTheme.bodySmall?.copyWith(color: AppColors.onSurface),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
           ),
         ),
         DataCell(Text(detail.day, style: textTheme.bodySmall)),
         DataCell(
-          Text(
-            detail.slots.isEmpty ? '—' : detail.slots.join(', '),
-            style: AppTheme.monoSmall,
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 160),
+            child: Text(
+              slotsLabel,
+              style: AppTheme.monoSmall,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+            ),
           ),
         ),
         DataCell(
-          Text(
-            detail.sessionIds.isEmpty ? '—' : detail.sessionIds.join(', '),
-            style: AppTheme.monoSmall,
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 180),
+            child: Text(
+              sessionsLabel,
+              style: AppTheme.monoSmall,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+            ),
           ),
         ),
         DataCell(Text('${detail.count}', style: AppTheme.monoSmall)),

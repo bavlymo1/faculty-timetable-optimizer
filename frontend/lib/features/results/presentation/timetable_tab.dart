@@ -242,10 +242,14 @@ class _CourseLegendStrip extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 6),
-              Text(
-                course.id,
-                style: textTheme.labelSmall?.copyWith(
-                  color: AppColors.onSurface,
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 180),
+                child: Text(
+                  course.id,
+                  style: textTheme.labelSmall?.copyWith(
+                    color: AppColors.onSurface,
+                  ),
+                  overflow: TextOverflow.ellipsis,
                 ),
               ),
             ],
@@ -366,9 +370,9 @@ class _TimetableGridState extends State<TimetableGrid> {
   final ScrollController _horizontalController = ScrollController();
   final ScrollController _verticalController = ScrollController();
 
-  static const double _slotColumnWidth = 100;
-  static const double _dayColumnWidth = 210;
-  static const double _maxGridHeight = 680;
+  static const double _slotColumnWidth = 88;
+  static const double _dayColumnWidth = 176;
+  static const double _maxGridBodyHeight = 520;
 
   @override
   void dispose() {
@@ -401,43 +405,57 @@ class _TimetableGridState extends State<TimetableGrid> {
         final tableWidth = availableWidth > minTableWidth
             ? availableWidth
             : minTableWidth;
+        final colWidth = days.isEmpty
+            ? _dayColumnWidth
+            : (tableWidth - _slotColumnWidth) / days.length;
+        final needsHorizontalScroll = tableWidth > availableWidth + 0.5;
 
         return Scrollbar(
           controller: _horizontalController,
-          thumbVisibility: tableWidth > availableWidth,
+          thumbVisibility: needsHorizontalScroll,
           child: SingleChildScrollView(
             controller: _horizontalController,
             scrollDirection: Axis.horizontal,
-            child: SizedBox(
-              width: tableWidth,
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxHeight: _maxGridHeight),
-                child: Scrollbar(
-                  controller: _verticalController,
-                  child: SingleChildScrollView(
-                    controller: _verticalController,
-                    child: Container(
-                      decoration: BoxDecoration(
-                        border: Border.all(color: AppColors.border),
-                        borderRadius: BorderRadius.circular(6),
+            child: Padding(
+              padding: EdgeInsets.only(bottom: needsHorizontalScroll ? 10 : 0),
+              child: Container(
+                width: tableWidth,
+                decoration: BoxDecoration(
+                  border: Border.all(color: AppColors.border),
+                  borderRadius: BorderRadius.circular(6),
+                ),
+                clipBehavior: Clip.antiAlias,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    _buildHeaderRow(context, days),
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(
+                        maxHeight: _maxGridBodyHeight,
                       ),
-                      clipBehavior: Clip.antiAlias,
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          _buildHeaderRow(context, days),
-                          for (var i = 0; i < slots.length; i++)
-                            _buildSlotRow(
-                              context,
-                              slots[i],
-                              days,
-                              cellAssignments,
-                              isLast: i == slots.length - 1,
-                            ),
-                        ],
+                      child: Scrollbar(
+                        controller: _verticalController,
+                        thumbVisibility: slots.length > 6,
+                        child: SingleChildScrollView(
+                          controller: _verticalController,
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              for (var i = 0; i < slots.length; i++)
+                                _buildSlotRow(
+                                  context,
+                                  slots[i],
+                                  days,
+                                  cellAssignments,
+                                  dayColumnWidth: colWidth,
+                                  isLast: i == slots.length - 1,
+                                ),
+                            ],
+                          ),
+                        ),
                       ),
                     ),
-                  ),
+                  ],
                 ),
               ),
             ),
@@ -493,6 +511,7 @@ class _TimetableGridState extends State<TimetableGrid> {
     String slot,
     List<String> days,
     Map<(String, String), List<Assignment>> cellAssignments, {
+    required double dayColumnWidth,
     required bool isLast,
   }) {
     return Container(
@@ -527,6 +546,7 @@ class _TimetableGridState extends State<TimetableGrid> {
                   padding: const EdgeInsets.all(6),
                   child: _buildCellContent(
                     cellAssignments[(day, slot)] ?? const <Assignment>[],
+                    dayColumnWidth: dayColumnWidth,
                   ),
                 ),
               ),
@@ -536,12 +556,24 @@ class _TimetableGridState extends State<TimetableGrid> {
     );
   }
 
-  Widget _buildCellContent(List<Assignment> sessions) {
+  Widget _buildCellContent(
+    List<Assignment> sessions, {
+    required double dayColumnWidth,
+  }) {
     if (sessions.isEmpty) {
       return const SizedBox.shrink();
     }
 
-    if (sessions.length == 2) {
+    final canPlaceSideBySide =
+        sessions.length == 2 &&
+        dayColumnWidth >= 240 &&
+        sessions.every(
+          (s) =>
+              s.courseId.length <= 10 &&
+              !widget.conflictSessionIds.contains(s.sessionId),
+        );
+
+    if (canPlaceSideBySide) {
       return Row(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -549,9 +581,7 @@ class _TimetableGridState extends State<TimetableGrid> {
             child: _SessionCard(
               assignment: sessions[0],
               problemIndex: widget.problemIndex,
-              hasConflict: widget.conflictSessionIds.contains(
-                sessions[0].sessionId,
-              ),
+              hasConflict: false,
               isNarrow: true,
             ),
           ),
@@ -560,9 +590,7 @@ class _TimetableGridState extends State<TimetableGrid> {
             child: _SessionCard(
               assignment: sessions[1],
               problemIndex: widget.problemIndex,
-              hasConflict: widget.conflictSessionIds.contains(
-                sessions[1].sessionId,
-              ),
+              hasConflict: false,
               isNarrow: true,
             ),
           ),
@@ -621,103 +649,133 @@ class _SessionCard extends StatelessWidget {
     final roomName = problemIndex.roomName(assignment.roomId);
     final groupsText = problemIndex.groupNames(assignment.groupIds).join(', ');
 
-    return Container(
-      padding: const EdgeInsets.all(8),
-      decoration: BoxDecoration(
-        color: backgroundColor,
-        borderRadius: BorderRadius.circular(6),
-        border: Border.all(color: borderColor, width: hasConflict ? 2 : 1),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Row(
-            children: [
-              Text(
-                assignment.courseId,
-                style: AppTheme.monoSmall.copyWith(
-                  fontWeight: FontWeight.w600,
-                  color: foregroundColor,
-                ),
-              ),
-              const SizedBox(width: 4),
-              Expanded(
-                child: Text(
-                  roomName,
-                  textAlign: TextAlign.right,
-                  style: AppTheme.monoSmall.copyWith(
-                    fontSize: 11,
-                    color: foregroundColor,
-                  ),
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-              if (hasConflict) ...[
-                const SizedBox(width: 4),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 5,
-                    vertical: 1,
-                  ),
-                  decoration: BoxDecoration(
-                    color: AppColors.error,
-                    borderRadius: BorderRadius.circular(4),
-                  ),
+    final tooltipLines = <String>[
+      '${assignment.courseId} — $courseName',
+      'Room: $roomName',
+      'Lecturer: $lecturerName',
+      if (groupsText.isNotEmpty) 'Groups: $groupsText',
+      if (hasConflict) 'Hard constraint conflict',
+    ];
+
+    return Tooltip(
+      message: tooltipLines.join('\n'),
+      child: Container(
+        padding: const EdgeInsets.all(8),
+        decoration: BoxDecoration(
+          color: backgroundColor,
+          borderRadius: BorderRadius.circular(6),
+          border: Border.all(color: borderColor, width: hasConflict ? 2 : 1),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Row(
+              children: [
+                Expanded(
                   child: Text(
-                    'Conflict',
-                    style: textTheme.labelSmall?.copyWith(
-                      color: AppColors.onPrimary,
+                    assignment.courseId,
+                    style: AppTheme.monoSmall.copyWith(
                       fontWeight: FontWeight.w600,
-                      fontSize: 10,
+                      color: foregroundColor,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                if (!hasConflict) ...[
+                  const SizedBox(width: 6),
+                  Flexible(
+                    child: Text(
+                      roomName,
+                      textAlign: TextAlign.right,
+                      style: AppTheme.monoSmall.copyWith(
+                        fontSize: 11,
+                        color: foregroundColor,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
                   ),
-                ),
-              ],
-            ],
-          ),
-          const SizedBox(height: 2),
-          Text(
-            courseName,
-            style: textTheme.labelMedium?.copyWith(
-              color: foregroundColor,
-              letterSpacing: 0,
-            ),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-          const SizedBox(height: 4),
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  lecturerName,
-                  style: textTheme.labelSmall?.copyWith(
-                    color: foregroundColor.withValues(alpha: 0.9),
-                    letterSpacing: 0,
+                ],
+                if (hasConflict) ...[
+                  const SizedBox(width: 6),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 5,
+                      vertical: 1,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppColors.error,
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                    child: Text(
+                      'Conflict',
+                      style: textTheme.labelSmall?.copyWith(
+                        color: AppColors.onPrimary,
+                        fontWeight: FontWeight.w600,
+                        fontSize: 10,
+                      ),
+                    ),
                   ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
+                ],
+              ],
+            ),
+            const SizedBox(height: 2),
+            Text(
+              courseName,
+              style: textTheme.labelMedium?.copyWith(
+                color: foregroundColor,
+                letterSpacing: 0,
               ),
-              if (!isNarrow && groupsText.isNotEmpty) ...[
-                const SizedBox(width: 4),
-                Flexible(
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+            ),
+            if (hasConflict) ...[
+              const SizedBox(height: 2),
+              Text(
+                roomName,
+                style: AppTheme.monoSmall.copyWith(
+                  fontSize: 11,
+                  color: foregroundColor.withValues(alpha: 0.92),
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ],
+            const SizedBox(height: 3),
+            Row(
+              children: [
+                Expanded(
                   child: Text(
-                    groupsText,
-                    textAlign: TextAlign.right,
+                    lecturerName,
                     style: textTheme.labelSmall?.copyWith(
-                      color: foregroundColor.withValues(alpha: 0.78),
+                      color: foregroundColor.withValues(alpha: 0.9),
                       letterSpacing: 0,
                     ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
+                if (!isNarrow && groupsText.isNotEmpty) ...[
+                  const SizedBox(width: 4),
+                  Flexible(
+                    child: Text(
+                      groupsText,
+                      textAlign: TextAlign.right,
+                      style: textTheme.labelSmall?.copyWith(
+                        color: foregroundColor.withValues(alpha: 0.78),
+                        letterSpacing: 0,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ],
               ],
-            ],
-          ),
-        ],
+            ),
+          ],
+        ),
       ),
     );
   }

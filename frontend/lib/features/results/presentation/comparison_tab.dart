@@ -4,6 +4,7 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/chart_axis_utils.dart';
 import '../../../core/widgets/feedback_state.dart';
 import '../../../core/widgets/section_card.dart';
 import '../../../core/widgets/status_badge.dart';
@@ -581,31 +582,33 @@ class _SingleConvergencePanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final allSpots = <FlSpot>[...gaSpots, ...maSpots];
+    final visibleGaSpots = decimateSpots(gaSpots);
+    final visibleMaSpots = decimateSpots(maSpots);
+    final allSpots = <FlSpot>[...visibleGaSpots, ...visibleMaSpots];
 
-    var minX = allSpots.first.x;
-    var maxX = allSpots.first.x;
+    var rawMinX = allSpots.first.x;
+    var rawMaxX = allSpots.first.x;
     var maxVal = 0.0;
     for (final spot in allSpots) {
-      if (spot.x < minX) minX = spot.x;
-      if (spot.x > maxX) maxX = spot.x;
+      if (spot.x < rawMinX) rawMinX = spot.x;
+      if (spot.x > rawMaxX) rawMaxX = spot.x;
       if (spot.y > maxVal) maxVal = spot.y;
     }
 
-    final safeMaxX = minX == maxX ? minX + 1 : maxX;
-    final safeMaxY = math.max(1.0, maxVal * 1.15);
-    final xSpan = safeMaxX - minX;
-    final xInterval = xSpan <= 0 ? 1.0 : math.max(1.0, xSpan / 4);
-    final yInterval = math.max(0.5, safeMaxY / 4);
+    final xScale = computeXAxisBounds(rawMinX, rawMaxX);
+    final yScale = computeIntegerYAxis(maxVal);
 
     return SectionCard(
       title: title,
       subtitle: xAxisLabel,
-      trailing: const _ChartLegend(),
+      trailing: _ChartLegend(
+        showGa: visibleGaSpots.isNotEmpty,
+        showMa: visibleMaSpots.isNotEmpty,
+      ),
       headerSpacing: 12,
       child: Container(
-        height: 192,
-        padding: const EdgeInsets.all(8),
+        height: 196,
+        padding: const EdgeInsets.fromLTRB(8, 12, 18, 8),
         decoration: BoxDecoration(
           color: AppColors.background,
           borderRadius: BorderRadius.circular(6),
@@ -613,15 +616,15 @@ class _SingleConvergencePanel extends StatelessWidget {
         ),
         child: LineChart(
           LineChartData(
-            minX: minX,
-            maxX: safeMaxX,
+            minX: xScale.minX,
+            maxX: xScale.maxX,
             minY: 0,
-            maxY: safeMaxY,
-            clipData: const FlClipData.all(),
+            maxY: yScale.maxY,
+            clipData: const FlClipData.none(),
             gridData: FlGridData(
               show: true,
               drawVerticalLine: false,
-              horizontalInterval: yInterval,
+              horizontalInterval: yScale.interval,
               getDrawingHorizontalLine: (_) => const FlLine(
                 color: AppColors.border,
                 strokeWidth: 1,
@@ -645,37 +648,51 @@ class _SingleConvergencePanel extends StatelessWidget {
               leftTitles: AxisTitles(
                 sideTitles: SideTitles(
                   showTitles: true,
-                  reservedSize: 36,
-                  interval: yInterval,
-                  getTitlesWidget: (value, meta) => SideTitleWidget(
-                    meta: meta,
-                    child: Text(
-                      value.toStringAsFixed(
-                        value == value.roundToDouble() ? 0 : 1,
+                  reservedSize: yScale.reservedSize,
+                  interval: yScale.interval,
+                  getTitlesWidget: (value, meta) {
+                    if ((value - value.roundToDouble()).abs() > 1e-6) {
+                      return const SizedBox.shrink();
+                    }
+                    return SideTitleWidget(
+                      meta: meta,
+                      child: Text(
+                        formatCompactTick(value),
+                        style: AppTheme.monoSmall.copyWith(
+                          fontSize: 10,
+                          color: AppColors.muted,
+                        ),
                       ),
-                      style: AppTheme.monoSmall.copyWith(
-                        fontSize: 10,
-                        color: AppColors.muted,
-                      ),
-                    ),
-                  ),
+                    );
+                  },
                 ),
               ),
               bottomTitles: AxisTitles(
                 sideTitles: SideTitles(
                   showTitles: true,
-                  reservedSize: 22,
-                  interval: xInterval,
-                  getTitlesWidget: (value, meta) => SideTitleWidget(
-                    meta: meta,
-                    child: Text(
-                      value.round().toString(),
-                      style: AppTheme.monoSmall.copyWith(
-                        fontSize: 10,
-                        color: AppColors.muted,
+                  reservedSize: 24,
+                  interval: xScale.interval,
+                  getTitlesWidget: (value, meta) {
+                    if (!shouldShowXAxisTick(
+                      value: value,
+                      min: xScale.minX,
+                      max: xScale.maxX,
+                      interval: xScale.interval,
+                      isSinglePoint: xScale.isSinglePoint,
+                    )) {
+                      return const SizedBox.shrink();
+                    }
+                    return SideTitleWidget(
+                      meta: meta,
+                      child: Text(
+                        formatCompactTick(value),
+                        style: AppTheme.monoSmall.copyWith(
+                          fontSize: 10,
+                          color: AppColors.muted,
+                        ),
                       ),
-                    ),
-                  ),
+                    );
+                  },
                 ),
               ),
             ),
@@ -685,33 +702,37 @@ class _SingleConvergencePanel extends StatelessWidget {
                 getTooltipColor: (_) => AppColors.surface,
                 getTooltipItems: (touchedSpots) {
                   return touchedSpots.map((spot) {
-                    final label = spot.barIndex == 0 && gaSpots.isNotEmpty
-                        ? 'GA'
-                        : 'MA';
+                    final isGaSeries =
+                        visibleGaSpots.isNotEmpty && spot.barIndex == 0;
+                    final label = isGaSeries ? 'GA' : 'MA';
                     return LineTooltipItem(
-                      '$label: ${spot.y.toStringAsFixed(0)}',
-                      AppTheme.monoSmall,
+                      '$label: ${spot.y.round()}',
+                      AppTheme.monoSmall.copyWith(
+                        color: isGaSeries
+                            ? AppColors.primary
+                            : AppColors.accent,
+                      ),
                     );
                   }).toList();
                 },
               ),
             ),
             lineBarsData: [
-              if (gaSpots.isNotEmpty)
+              if (visibleGaSpots.isNotEmpty)
                 LineChartBarData(
-                  spots: gaSpots,
+                  spots: visibleGaSpots,
                   color: AppColors.primary,
                   barWidth: 2,
                   isCurved: false,
-                  dotData: FlDotData(show: gaSpots.length <= 20),
+                  dotData: FlDotData(show: visibleGaSpots.length <= 24),
                 ),
-              if (maSpots.isNotEmpty)
+              if (visibleMaSpots.isNotEmpty)
                 LineChartBarData(
-                  spots: maSpots,
+                  spots: visibleMaSpots,
                   color: AppColors.accent,
                   barWidth: 2,
                   isCurved: false,
-                  dotData: FlDotData(show: maSpots.length <= 20),
+                  dotData: FlDotData(show: visibleMaSpots.length <= 24),
                 ),
             ],
           ),
@@ -881,7 +902,10 @@ class _SingleBarPanel extends StatelessWidget {
 }
 
 class _ChartLegend extends StatelessWidget {
-  const _ChartLegend();
+  const _ChartLegend({this.showGa = true, this.showMa = true});
+
+  final bool showGa;
+  final bool showMa;
 
   @override
   Widget build(BuildContext context) {
@@ -889,17 +913,19 @@ class _ChartLegend extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        _LegendLineItem(
-          color: AppColors.primary,
-          label: 'GA',
-          style: textTheme.labelSmall,
-        ),
-        const SizedBox(width: 12),
-        _LegendLineItem(
-          color: AppColors.accent,
-          label: 'MA',
-          style: textTheme.labelSmall,
-        ),
+        if (showGa)
+          _LegendLineItem(
+            color: AppColors.primary,
+            label: 'GA',
+            style: textTheme.labelSmall,
+          ),
+        if (showGa && showMa) const SizedBox(width: 12),
+        if (showMa)
+          _LegendLineItem(
+            color: AppColors.accent,
+            label: 'MA',
+            style: textTheme.labelSmall,
+          ),
       ],
     );
   }

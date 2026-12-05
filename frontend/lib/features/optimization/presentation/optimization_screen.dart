@@ -6,6 +6,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../core/network/api_client.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/chart_axis_utils.dart';
 import '../../../core/widgets/feedback_state.dart';
 import '../../../core/widgets/section_card.dart';
 import '../../../core/widgets/status_badge.dart';
@@ -531,7 +532,7 @@ class _ConvergenceChartPanel extends StatelessWidget {
     final textTheme = Theme.of(context).textTheme;
 
     return Container(
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.fromLTRB(12, 12, 16, 10),
       decoration: BoxDecoration(
         color: AppColors.background,
         borderRadius: BorderRadius.circular(6),
@@ -540,25 +541,32 @@ class _ConvergenceChartPanel extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
+          Wrap(
+            spacing: 12,
+            runSpacing: 6,
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              Expanded(
-                child: Text('Live Convergence', style: textTheme.titleSmall),
-              ),
-              const _ChartLegendItem(
-                color: AppColors.error,
-                label: 'Hard Violations',
-              ),
-              const SizedBox(width: 12),
-              const _ChartLegendItem(
-                color: AppColors.accent,
-                label: 'Soft Penalty',
+              Text('Live Convergence', style: textTheme.titleSmall),
+              const Wrap(
+                spacing: 12,
+                runSpacing: 4,
+                children: [
+                  _ChartLegendItem(
+                    color: AppColors.error,
+                    label: 'Hard Violations',
+                  ),
+                  _ChartLegendItem(
+                    color: AppColors.accent,
+                    label: 'Soft Penalty',
+                  ),
+                ],
               ),
             ],
           ),
           const SizedBox(height: 12),
           SizedBox(
-            height: 196,
+            height: 204,
             child: history.isEmpty
                 ? Center(
                     child: Text(
@@ -566,7 +574,10 @@ class _ConvergenceChartPanel extends StatelessWidget {
                       style: textTheme.bodySmall,
                     ),
                   )
-                : _buildChart(history),
+                : Padding(
+                    padding: const EdgeInsets.only(top: 6, right: 8),
+                    child: _buildChart(history),
+                  ),
           ),
         ],
       ),
@@ -574,18 +585,18 @@ class _ConvergenceChartPanel extends StatelessWidget {
   }
 
   Widget _buildChart(List<HistoryPoint> points) {
-    final hardSpots = <FlSpot>[
+    final hardSpots = decimateSpots(<FlSpot>[
       for (final p in points)
         FlSpot(p.generation.toDouble(), p.fitness.hardViolations.toDouble()),
-    ];
-    final softSpots = <FlSpot>[
+    ]);
+    final softSpots = decimateSpots(<FlSpot>[
       for (final p in points)
         FlSpot(p.generation.toDouble(), p.fitness.softPenalty.toDouble()),
-    ];
+    ]);
 
-    final minX = points.map((p) => p.generation.toDouble()).reduce(math.min);
+    final rawMinX = points.map((p) => p.generation.toDouble()).reduce(math.min);
     final rawMaxX = points.map((p) => p.generation.toDouble()).reduce(math.max);
-    final maxX = minX == rawMaxX ? minX + 1 : rawMaxX;
+    final xScale = computeXAxisBounds(rawMinX, rawMaxX);
 
     final rawMaxY = points
         .map(
@@ -594,18 +605,20 @@ class _ConvergenceChartPanel extends StatelessWidget {
               .toDouble(),
         )
         .reduce(math.max);
-    final maxY = math.max(1.0, rawMaxY * 1.15);
-    final showDots = points.length <= 20;
+    final yScale = computeIntegerYAxis(rawMaxY);
+    final showDots = hardSpots.length <= 24;
 
     return LineChart(
       LineChartData(
-        minX: minX,
-        maxX: maxX,
+        minX: xScale.minX,
+        maxX: xScale.maxX,
         minY: 0,
-        maxY: maxY,
+        maxY: yScale.maxY,
+        clipData: const FlClipData.none(),
         gridData: FlGridData(
           show: true,
           drawVerticalLine: false,
+          horizontalInterval: yScale.interval,
           getDrawingHorizontalLine: (_) => const FlLine(
             color: AppColors.border,
             strokeWidth: 1,
@@ -629,22 +642,63 @@ class _ConvergenceChartPanel extends StatelessWidget {
           leftTitles: AxisTitles(
             sideTitles: SideTitles(
               showTitles: true,
-              reservedSize: 40,
-              getTitlesWidget: (value, meta) => Text(
-                value.toInt().toString(),
-                style: AppTheme.monoSmall.copyWith(color: AppColors.muted),
-              ),
+              reservedSize: yScale.reservedSize,
+              interval: yScale.interval,
+              getTitlesWidget: (value, meta) {
+                if ((value - value.roundToDouble()).abs() > 1e-6) {
+                  return const SizedBox.shrink();
+                }
+                return SideTitleWidget(
+                  meta: meta,
+                  child: Text(
+                    formatCompactTick(value),
+                    style: AppTheme.monoSmall.copyWith(color: AppColors.muted),
+                  ),
+                );
+              },
             ),
           ),
           bottomTitles: AxisTitles(
             sideTitles: SideTitles(
               showTitles: true,
-              reservedSize: 24,
-              getTitlesWidget: (value, meta) => Text(
-                'G${value.toInt()}',
-                style: AppTheme.monoSmall.copyWith(color: AppColors.muted),
-              ),
+              reservedSize: 26,
+              interval: xScale.interval,
+              getTitlesWidget: (value, meta) {
+                if (!shouldShowXAxisTick(
+                  value: value,
+                  min: xScale.minX,
+                  max: xScale.maxX,
+                  interval: xScale.interval,
+                  isSinglePoint: xScale.isSinglePoint,
+                )) {
+                  return const SizedBox.shrink();
+                }
+                return SideTitleWidget(
+                  meta: meta,
+                  child: Text(
+                    formatCompactTick(value, prefix: 'G'),
+                    style: AppTheme.monoSmall.copyWith(color: AppColors.muted),
+                  ),
+                );
+              },
             ),
+          ),
+        ),
+        lineTouchData: LineTouchData(
+          enabled: true,
+          touchTooltipData: LineTouchTooltipData(
+            getTooltipColor: (_) => AppColors.surface,
+            getTooltipItems: (touchedSpots) {
+              return touchedSpots.map((spot) {
+                final isHard = spot.barIndex == 0;
+                return LineTooltipItem(
+                  '${isHard ? 'Hard' : 'Soft'}: ${spot.y.round()}',
+                  AppTheme.monoSmall.copyWith(
+                    color: isHard ? AppColors.error : AppColors.accent,
+                  ),
+                );
+              }).toList();
+            },
           ),
         ),
         lineBarsData: [
