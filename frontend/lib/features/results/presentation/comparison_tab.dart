@@ -821,17 +821,29 @@ class _SingleBarPanel extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text('Genetic Algorithm (GA)', style: textTheme.labelMedium),
+              Expanded(
+                child: Text(
+                  'Genetic Algorithm (GA)',
+                  style: textTheme.labelMedium,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              const SizedBox(width: 8),
               Text('GA: $gaLabel', style: AppTheme.monoSmall),
             ],
           ),
           const SizedBox(height: 4),
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text('Memetic Algorithm (MA)', style: textTheme.labelMedium),
+              Expanded(
+                child: Text(
+                  'Memetic Algorithm (MA)',
+                  style: textTheme.labelMedium,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              const SizedBox(width: 8),
               Text('MA: $maLabel', style: AppTheme.monoSmall),
             ],
           ),

@@ -44,52 +44,66 @@ class FeedbackBanner extends StatelessWidget {
         borderRadius: BorderRadius.circular(6),
         border: Border.all(color: palette.border),
       ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Padding(
-            padding: const EdgeInsets.only(top: 1),
-            child: Icon(
-              icon ?? _defaultIcon(),
-              size: 18,
-              color: palette.accent,
-            ),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (title != null && title!.isNotEmpty) ...[
-                  Text(
-                    title!,
-                    style: textTheme.titleSmall?.copyWith(
-                      color: palette.foreground,
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                ],
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final stackAction =
+              action != null &&
+              constraints.hasBoundedWidth &&
+              constraints.maxWidth < 460;
+
+          final textColumn = Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (title != null && title!.isNotEmpty) ...[
                 Text(
-                  message,
-                  style: textTheme.bodySmall?.copyWith(
+                  title!,
+                  style: textTheme.titleSmall?.copyWith(
                     color: palette.foreground,
                   ),
                 ),
+                const SizedBox(height: 2),
               ],
-            ),
-          ),
-          if (action != null) ...[const SizedBox(width: 12), action!],
-          if (onDismiss != null) ...[
-            const SizedBox(width: 4),
-            IconButton(
-              onPressed: onDismiss,
-              tooltip: 'Dismiss',
-              visualDensity: VisualDensity.compact,
-              icon: Icon(Icons.close, size: 16, color: palette.foreground),
-            ),
-          ],
-        ],
+              Text(
+                message,
+                style: textTheme.bodySmall?.copyWith(color: palette.foreground),
+              ),
+              if (stackAction) ...[
+                const SizedBox(height: 10),
+                Align(alignment: Alignment.centerLeft, child: action!),
+              ],
+            ],
+          );
+
+          return Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Padding(
+                padding: const EdgeInsets.only(top: 1),
+                child: Icon(
+                  icon ?? _defaultIcon(),
+                  size: 18,
+                  color: palette.accent,
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(child: textColumn),
+              if (action != null && !stackAction) ...[
+                const SizedBox(width: 12),
+                action!,
+              ],
+              if (onDismiss != null) ...[
+                const SizedBox(width: 4),
+                IconButton(
+                  onPressed: onDismiss,
+                  tooltip: 'Dismiss',
+                  visualDensity: VisualDensity.compact,
+                  icon: Icon(Icons.close, size: 16, color: palette.foreground),
+                ),
+              ],
+            ],
+          );
+        },
       ),
     );
   }
