@@ -102,6 +102,43 @@ abstract final class AppTheme {
         borderSide: BorderSide(color: color, width: width),
       );
 
+  static ButtonStyle get compactPrimaryButtonStyle => FilledButton.styleFrom(
+    backgroundColor: AppColors.primary,
+    foregroundColor: AppColors.onPrimary,
+    disabledBackgroundColor: AppColors.surfaceVariant,
+    disabledForegroundColor: AppColors.onSurfaceVariant,
+    elevation: 0,
+    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+    minimumSize: const Size(0, 32),
+    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+    visualDensity: VisualDensity.compact,
+    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+    textStyle: _inter(12, FontWeight.w500, 16, letterSpacing: 0.25),
+  );
+
+  static ButtonStyle get compactOutlinedButtonStyle => OutlinedButton.styleFrom(
+    foregroundColor: AppColors.onSurface,
+    backgroundColor: AppColors.surface,
+    disabledForegroundColor: AppColors.muted,
+    side: const BorderSide(color: AppColors.border),
+    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+    minimumSize: const Size(0, 32),
+    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+    visualDensity: VisualDensity.compact,
+    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+    textStyle: _inter(12, FontWeight.w500, 16, letterSpacing: 0.25),
+  );
+
+  static ButtonStyle get compactDangerOutlinedButtonStyle =>
+      compactOutlinedButtonStyle.copyWith(
+        foregroundColor: WidgetStateProperty.resolveWith<Color?>((states) {
+          if (states.contains(WidgetState.disabled)) {
+            return AppColors.muted;
+          }
+          return AppColors.error;
+        }),
+      );
+
   static final ThemeData lightTheme = ThemeData(
     useMaterial3: true,
     scaffoldBackgroundColor: AppColors.background,
@@ -181,7 +218,7 @@ abstract final class AppTheme {
       filled: true,
       fillColor: AppColors.surface,
       isDense: true,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
       border: _inputBorder(AppColors.border),
       enabledBorder: _inputBorder(AppColors.border),
       disabledBorder: _inputBorder(AppColors.border),
@@ -223,15 +260,20 @@ abstract final class AppTheme {
       labelColor: AppColors.primary,
       unselectedLabelColor: AppColors.onSurfaceVariant,
       indicatorColor: AppColors.primary,
+      indicatorSize: TabBarIndicatorSize.tab,
+      indicator: const UnderlineTabIndicator(
+        borderSide: BorderSide(color: AppColors.primary, width: 2),
+      ),
       dividerColor: AppColors.border,
-      labelStyle: _inter(13, FontWeight.w600, 18),
-      unselectedLabelStyle: _inter(13, FontWeight.w500, 18),
+      dividerHeight: 1,
+      labelStyle: _inter(14, FontWeight.w500, 20),
+      unselectedLabelStyle: _inter(14, FontWeight.w500, 20),
     ),
     dialogTheme: DialogThemeData(
       backgroundColor: AppColors.surface,
       elevation: 0,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(8),
         side: const BorderSide(color: AppColors.border),
       ),
       titleTextStyle: _inter(16, FontWeight.w600, 24),

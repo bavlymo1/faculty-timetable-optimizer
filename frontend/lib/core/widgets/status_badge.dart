@@ -70,7 +70,7 @@ class StatusBadge extends StatelessWidget {
         : Theme.of(context).textTheme.labelMedium;
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
         color: palette.background,
         borderRadius: BorderRadius.circular(6),

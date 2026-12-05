@@ -153,7 +153,7 @@ class _AppShellState extends State<AppShell> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Container(
-                    height: 56,
+                    height: 48,
                     padding: const EdgeInsets.symmetric(horizontal: 16),
                     decoration: const BoxDecoration(
                       color: AppColors.surface,
@@ -168,6 +168,12 @@ class _AppShellState extends State<AppShell> {
                             () => _isSidebarExpanded = !_isSidebarExpanded,
                           ),
                           tooltip: 'Toggle navigation sidebar',
+                          style: IconButton.styleFrom(
+                            minimumSize: const Size(32, 32),
+                            fixedSize: const Size(32, 32),
+                            padding: EdgeInsets.zero,
+                            visualDensity: VisualDensity.compact,
+                          ),
                           icon: const Icon(Icons.menu, size: 20),
                         ),
                         const SizedBox(width: 8),
@@ -204,8 +210,9 @@ class _AppShellState extends State<AppShell> {
                           builder: (context) => Tooltip(
                             message: 'Job History',
                             child: OutlinedButton.icon(
+                              style: AppTheme.compactOutlinedButtonStyle,
                               onPressed: () => JobHistoryDialog.show(context),
-                              icon: const Icon(Icons.history, size: 18),
+                              icon: const Icon(Icons.history, size: 16),
                               label: const Text('History'),
                             ),
                           ),
@@ -219,6 +226,12 @@ class _AppShellState extends State<AppShell> {
                               ? null
                               : _verifyBackendHealth,
                           tooltip: 'Check backend health',
+                          style: IconButton.styleFrom(
+                            minimumSize: const Size(32, 32),
+                            fixedSize: const Size(32, 32),
+                            padding: EdgeInsets.zero,
+                            visualDensity: VisualDensity.compact,
+                          ),
                           icon: const Icon(Icons.refresh, size: 18),
                         ),
                       ],
@@ -226,7 +239,7 @@ class _AppShellState extends State<AppShell> {
                   ),
                   Expanded(
                     child: SingleChildScrollView(
-                      padding: const EdgeInsets.all(24),
+                      padding: const EdgeInsets.all(16),
                       child: Center(
                         child: ConstrainedBox(
                           constraints: const BoxConstraints(maxWidth: 1360),
@@ -312,7 +325,7 @@ class _BackendHealthBadge extends StatelessWidget {
     };
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
         color: bg,
         borderRadius: BorderRadius.circular(6),
