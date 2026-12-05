@@ -361,6 +361,7 @@ class _FeasibilitySummaryPill extends StatelessWidget {
     final StatusTone tone;
     final IconData icon;
     final String summary;
+    final hardWord = hard == 1 ? 'Violation' : 'Violations';
     if (partial) {
       tone = StatusTone.warning;
       icon = Icons.timelapse_outlined;
@@ -374,32 +375,42 @@ class _FeasibilitySummaryPill extends StatelessWidget {
       tone = StatusTone.error;
       icon = Icons.error_outline;
       summary =
-          'Infeasible Timetable · Fitness ($hard, $soft) · $hard Hard Violations · $soft Soft Penalty';
+          'Infeasible Timetable · Fitness ($hard, $soft) · $hard Hard $hardWord · $soft Soft Penalty';
     }
 
     final palette = statusToneColors(tone);
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-      decoration: BoxDecoration(
-        color: palette.background,
-        borderRadius: BorderRadius.circular(6),
-        border: Border.all(color: palette.border),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 15, color: palette.accent),
-          const SizedBox(width: 6),
-          Flexible(
-            child: Text(
-              summary,
-              style: Theme.of(context).textTheme.labelMedium
-                  ?.copyWith(color: palette.foreground),
-              overflow: TextOverflow.ellipsis,
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final maxPillWidth = constraints.hasBoundedWidth
+            ? constraints.maxWidth
+            : 640.0;
+        return ConstrainedBox(
+          constraints: BoxConstraints(maxWidth: maxPillWidth),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+            decoration: BoxDecoration(
+              color: palette.background,
+              borderRadius: BorderRadius.circular(6),
+              border: Border.all(color: palette.border),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(icon, size: 15, color: palette.accent),
+                const SizedBox(width: 6),
+                Flexible(
+                  child: Text(
+                    summary,
+                    style: Theme.of(context).textTheme.labelMedium
+                        ?.copyWith(color: palette.foreground),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              ],
             ),
           ),
-        ],
-      ),
+        );
+      },
     );
   }
 }

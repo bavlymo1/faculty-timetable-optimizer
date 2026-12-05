@@ -139,6 +139,7 @@ class _AppShellState extends State<AppShell> {
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     final current = _destinations[_selectedIndex];
+    final isNarrowViewport = MediaQuery.sizeOf(context).width < 960;
 
     return MultiBlocProvider(
       providers: [
@@ -149,7 +150,7 @@ class _AppShellState extends State<AppShell> {
         body: Row(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            if (_isSidebarExpanded)
+            if (_isSidebarExpanded && !isNarrowViewport)
               AppSidebar(
                 items: _destinations,
                 selectedIndex: _selectedIndex,
@@ -189,6 +190,7 @@ class _AppShellState extends State<AppShell> {
                             current.label,
                             style: textTheme.headlineSmall,
                             overflow: TextOverflow.ellipsis,
+                            maxLines: 1,
                           ),
                         ),
                         BlocSelector<
@@ -203,12 +205,15 @@ class _AppShellState extends State<AppShell> {
                             if (status == null || !status.isActive) {
                               return const SizedBox.shrink();
                             }
-                            return Padding(
-                              padding: const EdgeInsets.only(right: 8),
-                              child: _ActiveJobPill(
-                                status: status,
-                                jobId: active.jobId,
-                                onTap: () => _selectTab(1),
+                            return Flexible(
+                              flex: 0,
+                              child: Padding(
+                                padding: const EdgeInsets.only(right: 8),
+                                child: _ActiveJobPill(
+                                  status: status,
+                                  jobId: active.jobId,
+                                  onTap: () => _selectTab(1),
+                                ),
                               ),
                             );
                           },
@@ -244,6 +249,54 @@ class _AppShellState extends State<AppShell> {
                       ],
                     ),
                   ),
+                  if (_isSidebarExpanded && isNarrowViewport)
+                    Material(
+                      color: AppColors.surface,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 8,
+                        ),
+                        decoration: const BoxDecoration(
+                          border: Border(
+                            bottom: BorderSide(color: AppColors.border),
+                          ),
+                        ),
+                        child: Wrap(
+                          spacing: 8,
+                          runSpacing: 6,
+                          children: [
+                            for (var i = 0; i < _destinations.length; i++)
+                              ChoiceChip(
+                                avatar: Icon(
+                                  _destinations[i].icon,
+                                  size: 16,
+                                  color: i == _selectedIndex
+                                      ? AppColors.primary
+                                      : AppColors.onSurfaceVariant,
+                                ),
+                                label: Text(_destinations[i].label),
+                                selected: i == _selectedIndex,
+                                selectedColor: AppColors.primaryContainer,
+                                backgroundColor: AppColors.surface,
+                                side: BorderSide(
+                                  color: i == _selectedIndex
+                                      ? AppColors.primary.withValues(
+                                          alpha: 0.35,
+                                        )
+                                      : AppColors.border,
+                                ),
+                                labelStyle: textTheme.labelMedium?.copyWith(
+                                  color: i == _selectedIndex
+                                      ? AppColors.primary
+                                      : AppColors.onSurfaceVariant,
+                                ),
+                                onSelected: (_) => _selectTab(i),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ),
                   Expanded(
                     child: SingleChildScrollView(
                       controller: _workspaceScrollController,

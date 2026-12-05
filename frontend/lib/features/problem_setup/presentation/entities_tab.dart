@@ -373,30 +373,44 @@ class _EntityTable extends StatelessWidget {
                 children: [
                   SizedBox(
                     width: 112,
-                    child: Text(
-                      rows[i].id,
-                      style: AppTheme.monoMedium.copyWith(
-                        color: AppColors.primary,
+                    child: Tooltip(
+                      message: rows[i].id,
+                      child: Text(
+                        rows[i].id,
+                        style: AppTheme.monoMedium.copyWith(
+                          color: AppColors.primary,
+                        ),
+                        overflow: TextOverflow.ellipsis,
                       ),
-                      overflow: TextOverflow.ellipsis,
                     ),
                   ),
                   Expanded(
                     flex: 2,
-                    child: Text(
-                      rows[i].cells[0],
-                      style: textTheme.bodyMedium?.copyWith(
-                        fontWeight: FontWeight.w500,
+                    child: Tooltip(
+                      message: rows[i].cells[0],
+                      child: Text(
+                        rows[i].cells[0],
+                        style: textTheme.bodyMedium?.copyWith(
+                          fontWeight: FontWeight.w500,
+                        ),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
                       ),
-                      overflow: TextOverflow.ellipsis,
                     ),
                   ),
                   if (hasDepartment)
                     Expanded(
-                      child: Text(
-                        rows[i].cells[1],
-                        style: textTheme.bodySmall,
-                        overflow: TextOverflow.ellipsis,
+                      child: Padding(
+                        padding: const EdgeInsets.only(left: 8),
+                        child: Tooltip(
+                          message: rows[i].cells[1],
+                          child: Text(
+                            rows[i].cells[1],
+                            style: textTheme.bodySmall,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
                       ),
                     ),
                   SizedBox(
@@ -491,61 +505,63 @@ class _EntityEditorDialogState extends State<_EntityEditorDialog> {
       title: Text(widget.title),
       content: SizedBox(
         width: 420,
-        child: Form(
-          key: _formKey,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              TextFormField(
-                controller: _idController,
-                decoration: InputDecoration(
-                  labelText: '${widget.entityLabel} ID',
-                  hintText: 'Letters, numbers, _ or - (1-64 chars)',
-                ),
-                style: AppTheme.monoMedium,
-                validator: (value) {
-                  final trimmed = value?.trim() ?? '';
-                  if (!ProblemValidator.idPattern.hasMatch(trimmed)) {
-                    return 'Use 1-64 characters: letters, digits, _ or -.';
-                  }
-                  if (widget.existingIds.contains(trimmed)) {
-                    return 'ID "$trimmed" is already in use.';
-                  }
-                  return null;
-                },
-              ),
-              const SizedBox(height: 12),
-              TextFormField(
-                controller: _nameController,
-                decoration: InputDecoration(
-                  labelText: '${widget.entityLabel} Name',
-                  hintText: 'Enter display name',
-                ),
-                validator: (value) {
-                  if ((value?.trim() ?? '').isEmpty) {
-                    return '${widget.entityLabel} name is required.';
-                  }
-                  return null;
-                },
-              ),
-              if (widget.showDepartment) ...[
-                const SizedBox(height: 12),
+        child: SingleChildScrollView(
+          child: Form(
+            key: _formKey,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
                 TextFormField(
-                  controller: _departmentController,
-                  decoration: const InputDecoration(
-                    labelText: 'Department',
-                    hintText: 'e.g. CS, SE, IS',
+                  controller: _idController,
+                  decoration: InputDecoration(
+                    labelText: '${widget.entityLabel} ID',
+                    hintText: 'Letters, numbers, _ or - (1-64 chars)',
                   ),
+                  style: AppTheme.monoMedium,
                   validator: (value) {
-                    if ((value?.trim() ?? '').isEmpty) {
-                      return 'Department is required.';
+                    final trimmed = value?.trim() ?? '';
+                    if (!ProblemValidator.idPattern.hasMatch(trimmed)) {
+                      return 'Use 1-64 characters: letters, digits, _ or -.';
+                    }
+                    if (widget.existingIds.contains(trimmed)) {
+                      return 'ID "$trimmed" is already in use.';
                     }
                     return null;
                   },
                 ),
+                const SizedBox(height: 12),
+                TextFormField(
+                  controller: _nameController,
+                  decoration: InputDecoration(
+                    labelText: '${widget.entityLabel} Name',
+                    hintText: 'Enter display name',
+                  ),
+                  validator: (value) {
+                    if ((value?.trim() ?? '').isEmpty) {
+                      return '${widget.entityLabel} name is required.';
+                    }
+                    return null;
+                  },
+                ),
+                if (widget.showDepartment) ...[
+                  const SizedBox(height: 12),
+                  TextFormField(
+                    controller: _departmentController,
+                    decoration: const InputDecoration(
+                      labelText: 'Department',
+                      hintText: 'e.g. CS, SE, IS',
+                    ),
+                    validator: (value) {
+                      if ((value?.trim() ?? '').isEmpty) {
+                        return 'Department is required.';
+                      }
+                      return null;
+                    },
+                  ),
+                ],
               ],
-            ],
+            ),
           ),
         ),
       ),

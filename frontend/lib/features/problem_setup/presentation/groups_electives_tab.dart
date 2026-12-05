@@ -286,10 +286,12 @@ class _GroupsElectivesTabState extends State<GroupsElectivesTab> {
           ],
           const SizedBox(height: 16),
           if (problem.electivePairs.isEmpty)
-            const EmptyStatePanel(
+            EmptyStatePanel(
               icon: Icons.compare_arrows,
               title: 'No elective pairs defined',
-              description: 'Elective pairs are optional. Add one above when two electives should not overlap.',
+              description: canPickPair
+                  ? 'Elective pairs are optional. Add one above when two electives should not overlap.'
+                  : 'Elective pairs are optional. Add at least two courses first to configure non-overlapping pairs.',
             )
           else
             Column(
@@ -403,6 +405,7 @@ class _GroupTableRow extends StatelessWidget {
                     style: AppTheme.monoSmall.copyWith(
                       color: hasUnknown ? AppColors.error : AppColors.primary,
                     ),
+                    maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                   ),
           ),

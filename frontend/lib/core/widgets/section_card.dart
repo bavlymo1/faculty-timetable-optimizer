@@ -20,24 +20,54 @@ class SectionHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
 
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        if (leading != null) ...[leading!, const SizedBox(width: 10)],
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final titleContent = Row(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (leading != null) ...[leading!, const SizedBox(width: 10)],
+            Flexible(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(title, style: textTheme.headlineSmall),
+                  if (subtitle != null && subtitle!.isNotEmpty) ...[
+                    const SizedBox(height: 2),
+                    Text(subtitle!, style: textTheme.bodySmall),
+                  ],
+                ],
+              ),
+            ),
+          ],
+        );
+
+        if (trailing == null) {
+          return titleContent;
+        }
+
+        if (constraints.maxWidth < 540) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
             children: [
-              Text(title, style: textTheme.headlineSmall),
-              if (subtitle != null && subtitle!.isNotEmpty) ...[
-                const SizedBox(height: 2),
-                Text(subtitle!, style: textTheme.bodySmall),
-              ],
+              titleContent,
+              const SizedBox(height: 10),
+              Align(alignment: Alignment.centerLeft, child: trailing!),
             ],
-          ),
-        ),
-        if (trailing != null) ...[const SizedBox(width: 12), trailing!],
-      ],
+          );
+        }
+
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(child: titleContent),
+            const SizedBox(width: 12),
+            Flexible(flex: 0, child: trailing!),
+          ],
+        );
+      },
     );
   }
 }
@@ -120,7 +150,9 @@ class SummaryStrip extends StatelessWidget {
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        final wideThreshold = cells.length >= 6 ? 880.0 : 680.0;
+        // Require >=1080px for 6 cells in one row so labels like "Evaluations" +
+        // "200000 / 200000" never truncate inside 24px-padded cards at 1366px.
+        final wideThreshold = cells.length >= 6 ? 1080.0 : 680.0;
         final isSingleRow = constraints.maxWidth >= wideThreshold;
         final columns = isSingleRow
             ? cells.length

@@ -144,7 +144,7 @@ class _ProblemSetupViewState extends State<_ProblemSetupView>
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
         ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 540),
+          constraints: const BoxConstraints(maxWidth: 640),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -250,7 +250,8 @@ class _ProblemSetupViewState extends State<_ProblemSetupView>
             ),
             OutlinedButton.icon(
               style: AppTheme.compactDangerOutlinedButtonStyle,
-              onPressed: cubit.clearProblem,
+              onPressed: () =>
+                  _confirmClearProblem(context, cubit, state.problem),
               icon: const Icon(
                 Icons.delete_outline,
                 size: 16,
@@ -307,23 +308,73 @@ class _ProblemSetupViewState extends State<_ProblemSetupView>
     );
   }
 
+  Future<void> _confirmClearProblem(
+    BuildContext context,
+    ProblemSetupCubit cubit,
+    Problem problem,
+  ) async {
+    final hasAnyData =
+        problem.courses.isNotEmpty ||
+        problem.lecturers.isNotEmpty ||
+        problem.rooms.isNotEmpty ||
+        problem.studentGroups.isNotEmpty ||
+        problem.electivePairs.isNotEmpty;
+    if (!hasAnyData) {
+      cubit.clearProblem();
+      return;
+    }
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Clear Problem Definition?'),
+        content: const SizedBox(
+          width: 420,
+          child: Text(
+            'This will remove all courses, lecturers, classrooms, student groups, elective pairs, and teaching hours from the current setup.',
+          ),
+        ),
+        actions: [
+          OutlinedButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: AppColors.error),
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('Clear Problem'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true) {
+      cubit.clearProblem();
+    }
+  }
+
   Widget _buildTabbedEditor() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
-        TabBar(
-          controller: _tabController,
-          isScrollable: true,
-          tabAlignment: TabAlignment.start,
-          indicatorSize: TabBarIndicatorSize.label,
-          labelPadding: const EdgeInsets.only(right: 24),
-          tabs: const <Tab>[
-            Tab(text: 'Entities'),
-            Tab(text: 'Groups & Electives'),
-            Tab(text: 'Requirements Matrix'),
-            Tab(text: 'Working Schedule'),
-          ],
+        Container(
+          decoration: const BoxDecoration(
+            border: Border(bottom: BorderSide(color: AppColors.border)),
+          ),
+          child: TabBar(
+            controller: _tabController,
+            isScrollable: true,
+            tabAlignment: TabAlignment.start,
+            dividerColor: Colors.transparent,
+            padding: EdgeInsets.zero,
+            labelPadding: const EdgeInsets.only(right: 24),
+            tabs: const <Tab>[
+              Tab(text: 'Entities'),
+              Tab(text: 'Groups & Electives'),
+              Tab(text: 'Requirements Matrix'),
+              Tab(text: 'Working Schedule'),
+            ],
+          ),
         ),
         const SizedBox(height: 16),
         AnimatedBuilder(

@@ -107,8 +107,10 @@ class _WorkingScheduleTabState extends State<WorkingScheduleTab> {
           const SizedBox(height: 8),
           Form(
             key: _formKey,
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
+            child: Wrap(
+              spacing: 10,
+              runSpacing: 8,
+              crossAxisAlignment: WrapCrossAlignment.start,
               children: [
                 SizedBox(
                   width: 220,
@@ -132,7 +134,6 @@ class _WorkingScheduleTabState extends State<WorkingScheduleTab> {
                     },
                   ),
                 ),
-                const SizedBox(width: 10),
                 Padding(
                   padding: const EdgeInsets.only(top: 2),
                   child: FilledButton.icon(
