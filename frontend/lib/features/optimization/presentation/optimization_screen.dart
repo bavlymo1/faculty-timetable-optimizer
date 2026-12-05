@@ -116,7 +116,7 @@ class _OptimizationWorkspaceState extends State<_OptimizationWorkspace> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
+              crossAxisAlignment: CrossAxisAlignment.center,
               children: [
                 Expanded(
                   child: Column(
@@ -126,55 +126,49 @@ class _OptimizationWorkspaceState extends State<_OptimizationWorkspace> {
                         'Algorithm Execution Workspace',
                         style: textTheme.headlineMedium,
                       ),
-                      const SizedBox(height: 4),
+                      const SizedBox(height: 2),
                       Text(
-                        'Select an optimization mode, configure parameters, and monitor solver progress.',
+                        'Select an optimization mode, configure parameters, and run the solver.',
                         style: textTheme.bodySmall,
                       ),
                     ],
                   ),
                 ),
                 const SizedBox(width: 12),
-                StatusBadge(label: statusInfo.label, tone: statusInfo.tone),
+                _WorkspaceStatePill(
+                  label: statusInfo.label,
+                  dotColor: state.activeStatus == null
+                      ? AppColors.accent
+                      : statusToneColors(statusInfo.tone).accent,
+                ),
               ],
             ),
             const SizedBox(height: 16),
-            _ProblemReadinessBanner(
-              problem: widget.problem,
-              problemVersion: widget.problemVersion,
-              isProblemValid: widget.isProblemValid,
-              submittedProblemVersion: state.submittedProblemVersion,
-              hasCurrentJob: state.currentJob != null,
-              onOpenSetup: widget.onOpenSetup,
+            _ModeSelector(
+              selectedMode: state.mode,
+              enabled: !isLocked,
+              onSelected: cubit.setMode,
             ),
             const SizedBox(height: 16),
-            SectionCard(
-              title: 'Optimization Mode',
-              subtitle: 'Choose single-algorithm execution or a same-seed GA vs MA comparison.',
-              child: _ModeSelector(
-                selectedMode: state.mode,
-                enabled: !isLocked,
-                onSelected: cubit.setMode,
-              ),
-            ),
-            const SizedBox(height: 16),
-            SectionCard(
-              title: 'Solver Parameters',
-              subtitle: 'Configured generation and evaluation budgets govern termination for GA and MA runs.',
-              trailing: OutlinedButton.icon(
-                onPressed: isLocked
-                    ? null
-                    : () {
-                        FocusScope.of(context).unfocus();
-                        cubit.resetDefaults();
-                      },
-                icon: const Icon(Icons.restart_alt, size: 18),
-                label: const Text('Reset to Defaults'),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  _ParameterForm(
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final configCard = SectionCard(
+                  title: 'Algorithm Configuration',
+                  subtitle:
+                      'Configure evolutionary parameters and stopping budgets.',
+                  showHeaderDivider: true,
+                  trailing: OutlinedButton.icon(
+                    style: AppTheme.compactOutlinedButtonStyle,
+                    onPressed: isLocked
+                        ? null
+                        : () {
+                            FocusScope.of(context).unfocus();
+                            cubit.resetDefaults();
+                          },
+                    icon: const Icon(Icons.restart_alt, size: 16),
+                    label: const Text('Reset to Defaults'),
+                  ),
+                  child: _ParameterForm(
                     config: state.config,
                     mode: state.mode,
                     configErrors: state.configErrors,
@@ -186,30 +180,26 @@ class _OptimizationWorkspaceState extends State<_OptimizationWorkspace> {
                       }
                     },
                   ),
-                  if (state.configErrors.isNotEmpty) ...[
-                    const SizedBox(height: 14),
-                    FeedbackBanner(
-                      tone: StatusTone.error,
-                      title: 'Configuration Validation Errors',
-                      message: state.configErrors
-                          .map((issue) => issue.message)
-                          .join('\n'),
-                    ),
-                  ],
-                  if (state.submissionError != null) ...[
-                    const SizedBox(height: 14),
-                    FeedbackBanner(
-                      tone: StatusTone.error,
-                      title: 'Submission Error',
-                      message: state.submissionError!,
-                    ),
-                  ],
-                  const SizedBox(height: 16),
-                  Wrap(
-                    spacing: 12,
-                    runSpacing: 12,
-                    crossAxisAlignment: WrapCrossAlignment.center,
+                );
+
+                final controlsCard = SectionCard(
+                  title: 'Execution Controls',
+                  subtitle:
+                      'Run the optimization and open the generated timetable upon completion.',
+                  showHeaderDivider: true,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    mainAxisSize: MainAxisSize.min,
                     children: [
+                      _ProblemReadinessBanner(
+                        problem: widget.problem,
+                        problemVersion: widget.problemVersion,
+                        isProblemValid: widget.isProblemValid,
+                        submittedProblemVersion: state.submittedProblemVersion,
+                        hasCurrentJob: state.currentJob != null,
+                        onOpenSetup: widget.onOpenSetup,
+                      ),
+                      const SizedBox(height: 14),
                       FilledButton.icon(
                         onPressed: canStart
                             ? () => cubit.startRun(
@@ -234,6 +224,7 @@ class _OptimizationWorkspaceState extends State<_OptimizationWorkspace> {
                               : 'Start Optimization',
                         ),
                       ),
+                      const SizedBox(height: 10),
                       OutlinedButton.icon(
                         onPressed:
                             widget.onOpenHistory ??
@@ -241,10 +232,49 @@ class _OptimizationWorkspaceState extends State<_OptimizationWorkspace> {
                         icon: const Icon(Icons.history, size: 18),
                         label: const Text('Open Job History'),
                       ),
+                      if (state.configErrors.isNotEmpty) ...[
+                        const SizedBox(height: 14),
+                        FeedbackBanner(
+                          tone: StatusTone.error,
+                          title: 'Configuration Validation Errors',
+                          message: state.configErrors
+                              .map((issue) => issue.message)
+                              .join('\n'),
+                        ),
+                      ],
+                      if (state.submissionError != null) ...[
+                        const SizedBox(height: 14),
+                        FeedbackBanner(
+                          tone: StatusTone.error,
+                          title: 'Submission Error',
+                          message: state.submissionError!,
+                        ),
+                      ],
                     ],
                   ),
-                ],
-              ),
+                );
+
+                if (constraints.maxWidth >= 960) {
+                  return Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(flex: 8, child: configCard),
+                      const SizedBox(width: 24),
+                      Expanded(flex: 4, child: controlsCard),
+                    ],
+                  );
+                }
+
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    configCard,
+                    const SizedBox(height: 16),
+                    controlsCard,
+                  ],
+                );
+              },
             ),
             const SizedBox(height: 16),
             if (state.activeJobId != null || state.currentJob != null)
@@ -311,6 +341,7 @@ class _LiveJobMonitoringCard extends StatelessWidget {
     return SectionCard(
       title: 'Live Job Monitoring',
       subtitle: 'Job ID: $jobId',
+      showHeaderDivider: true,
       trailing: Wrap(
         spacing: 8,
         runSpacing: 8,
@@ -319,16 +350,18 @@ class _LiveJobMonitoringCard extends StatelessWidget {
           StatusBadge(label: statusInfo.label, tone: statusInfo.tone),
           if (isActive)
             OutlinedButton.icon(
+              style: AppTheme.compactOutlinedButtonStyle,
               onPressed: isCancelling ? null : onCancel,
-              icon: const Icon(Icons.stop_circle_outlined, size: 18),
+              icon: const Icon(Icons.stop_circle_outlined, size: 16),
               label: Text(
                 isCancelling ? 'Cancelling...' : 'Cancel Optimization',
               ),
             ),
           if (state.hasResults)
             FilledButton.icon(
+              style: AppTheme.compactPrimaryButtonStyle,
               onPressed: onViewResults ?? () {},
-              icon: const Icon(Icons.table_chart_outlined, size: 18),
+              icon: const Icon(Icons.table_chart_outlined, size: 16),
               label: const Text('View Detailed Results'),
             ),
         ],
@@ -357,58 +390,31 @@ class _LiveJobMonitoringCard extends StatelessWidget {
             _ComparePhaseStrip(job: job, effectiveStatus: effectiveStatus),
             const SizedBox(height: 14),
           ],
-          LayoutBuilder(
-            builder: (context, constraints) {
-              final columns = constraints.maxWidth >= 900
-                  ? 6
-                  : (constraints.maxWidth >= 560 ? 3 : 2);
-              final cardWidth =
-                  (constraints.maxWidth - (columns - 1) * 12) / columns;
-
-              final cards = <Widget>[
-                MetricCard(
-                  label: 'Active Algorithm',
-                  value: activeAlgoLabel,
-                  tone: isActive ? StatusTone.primary : StatusTone.neutral,
-                ),
-                MetricCard(
-                  label: 'Generations',
-                  value: genText,
-                  detail: 'of max limit',
-                ),
-                MetricCard(
-                  label: 'Evaluations',
-                  value: evalText,
-                  detail: 'of budget',
-                ),
-                MetricCard(
-                  label: 'Hard Violations',
-                  value: hardText,
-                  tone: progress?.fitness == null
-                      ? StatusTone.neutral
-                      : (progress!.fitness!.hardViolations == 0
-                            ? StatusTone.success
-                            : StatusTone.error),
-                ),
-                MetricCard(
-                  label: 'Soft Penalty',
-                  value: softText,
-                  tone: progress?.fitness == null
-                      ? StatusTone.neutral
-                      : StatusTone.accent,
-                ),
-                MetricCard(label: 'Elapsed Time', value: elapsedText),
-              ];
-
-              return Wrap(
-                spacing: 12,
-                runSpacing: 12,
-                children: [
-                  for (final card in cards)
-                    SizedBox(width: cardWidth, child: card),
-                ],
-              );
-            },
+          SummaryStrip(
+            cells: <SummaryCellData>[
+              (
+                label: 'Active Algorithm',
+                value: activeAlgoLabel,
+                valueColor: isActive ? AppColors.primary : null,
+              ),
+              (label: 'Generations', value: genText, valueColor: null),
+              (label: 'Evaluations', value: evalText, valueColor: null),
+              (
+                label: 'Hard Violations',
+                value: hardText,
+                valueColor: progress?.fitness == null
+                    ? null
+                    : (progress!.fitness!.hardViolations == 0
+                          ? AppColors.success
+                          : AppColors.error),
+              ),
+              (
+                label: 'Soft Penalty',
+                value: softText,
+                valueColor: progress?.fitness == null ? null : AppColors.accent,
+              ),
+              (label: 'Elapsed Time', value: elapsedText, valueColor: null),
+            ],
           ),
           const SizedBox(height: 16),
           _ConvergenceChartPanel(history: progress?.history ?? const []),
@@ -523,10 +529,10 @@ class _ConvergenceChartPanel extends StatelessWidget {
     final textTheme = Theme.of(context).textTheme;
 
     return Container(
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: AppColors.background,
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(6),
         border: Border.all(color: AppColors.border),
       ),
       child: Column(
@@ -550,7 +556,7 @@ class _ConvergenceChartPanel extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           SizedBox(
-            height: 200,
+            height: 196,
             child: history.isEmpty
                 ? Center(
                     child: Text(
@@ -598,12 +604,18 @@ class _ConvergenceChartPanel extends StatelessWidget {
         gridData: FlGridData(
           show: true,
           drawVerticalLine: false,
-          getDrawingHorizontalLine: (_) =>
-              const FlLine(color: AppColors.border, strokeWidth: 1),
+          getDrawingHorizontalLine: (_) => const FlLine(
+            color: AppColors.border,
+            strokeWidth: 1,
+            dashArray: <int>[3, 3],
+          ),
         ),
         borderData: FlBorderData(
           show: true,
-          border: Border.all(color: AppColors.border),
+          border: const Border(
+            left: BorderSide(color: AppColors.outline),
+            bottom: BorderSide(color: AppColors.outline),
+          ),
         ),
         titlesData: FlTitlesData(
           topTitles: const AxisTitles(
@@ -637,7 +649,7 @@ class _ConvergenceChartPanel extends StatelessWidget {
           LineChartBarData(
             spots: hardSpots,
             color: AppColors.error,
-            barWidth: 2.5,
+            barWidth: 2,
             isCurved: false,
             dotData: FlDotData(show: showDots),
           ),
@@ -742,6 +754,47 @@ class _ProblemReadinessBanner extends StatelessWidget {
   }
 }
 
+class _WorkspaceStatePill extends StatelessWidget {
+  const _WorkspaceStatePill({required this.label, required this.dotColor});
+
+  final String label;
+  final Color dotColor;
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      decoration: BoxDecoration(
+        color: AppColors.surfaceVariant,
+        borderRadius: BorderRadius.circular(6),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 8,
+            height: 8,
+            decoration: BoxDecoration(color: dotColor, shape: BoxShape.circle),
+          ),
+          const SizedBox(width: 6),
+          Text(
+            'State: ',
+            style: textTheme.labelMedium?.copyWith(
+              color: AppColors.onSurfaceVariant,
+            ),
+          ),
+          Text(
+            label,
+            style: textTheme.labelMedium?.copyWith(color: AppColors.onSurface),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _ModeSelector extends StatelessWidget {
   const _ModeSelector({
     required this.selectedMode,
@@ -754,31 +807,24 @@ class _ModeSelector extends StatelessWidget {
   final ValueChanged<OptimizationMode> onSelected;
 
   static const _modes =
-      <
-        ({
-          OptimizationMode mode,
-          String title,
-          String description,
-          IconData icon,
-        })
-      >[
+      <({OptimizationMode mode, String title, String description})>[
         (
           mode: OptimizationMode.ga,
           title: 'Genetic Algorithm (GA)',
-          description: 'Pure evolutionary search with tournament selection, crossover, and mutation.',
-          icon: Icons.hub_outlined,
+          description:
+              'GA uses population-based evolutionary optimization with selection, crossover, and mutation.',
         ),
         (
           mode: OptimizationMode.ma,
           title: 'Memetic Algorithm (MA)',
-          description: 'Evolutionary search enhanced with hill-climbing local search on elite solutions.',
-          icon: Icons.auto_awesome_outlined,
+          description:
+              'MA extends GA with a local-search improvement stage applied to candidate schedules.',
         ),
         (
           mode: OptimizationMode.compare,
           title: 'Compare Both',
-          description: 'Runs GA then MA sequentially using the same seed, population, and budget.',
-          icon: Icons.compare_arrows_rounded,
+          description:
+              'Run both algorithms sequentially with identical problem inputs, seed, and evaluation budget.',
         ),
       ];
 
@@ -792,7 +838,6 @@ class _ModeSelector extends StatelessWidget {
             _ModeCard(
               title: item.title,
               description: item.description,
-              icon: item.icon,
               selected: selectedMode == item.mode,
               enabled: enabled,
               onTap: () => onSelected(item.mode),
@@ -800,14 +845,16 @@ class _ModeSelector extends StatelessWidget {
         ];
 
         if (isWide) {
-          return Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              for (var i = 0; i < cards.length; i++) ...[
-                if (i > 0) const SizedBox(width: 12),
-                Expanded(child: cards[i]),
+          return IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (var i = 0; i < cards.length; i++) ...[
+                  if (i > 0) const SizedBox(width: 16),
+                  Expanded(child: cards[i]),
+                ],
               ],
-            ],
+            ),
           );
         }
 
@@ -815,7 +862,7 @@ class _ModeSelector extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             for (var i = 0; i < cards.length; i++) ...[
-              if (i > 0) const SizedBox(height: 10),
+              if (i > 0) const SizedBox(height: 12),
               cards[i],
             ],
           ],
@@ -829,7 +876,6 @@ class _ModeCard extends StatelessWidget {
   const _ModeCard({
     required this.title,
     required this.description,
-    required this.icon,
     required this.selected,
     required this.enabled,
     required this.onTap,
@@ -837,7 +883,6 @@ class _ModeCard extends StatelessWidget {
 
   final String title;
   final String description;
-  final IconData icon;
   final bool selected;
   final bool enabled;
   final VoidCallback onTap;
@@ -855,45 +900,45 @@ class _ModeCard extends StatelessWidget {
         onTap: enabled ? onTap : null,
         borderRadius: BorderRadius.circular(8),
         child: Container(
-          padding: const EdgeInsets.all(14),
+          padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(8),
-            border: Border.all(color: borderColor, width: selected ? 1.5 : 1),
+            border: Border.all(color: borderColor, width: selected ? 2 : 1),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
                 children: [
-                  Icon(
-                    icon,
-                    size: 18,
-                    color: selected
-                        ? AppColors.primary
-                        : AppColors.onSurfaceVariant,
-                  ),
-                  const SizedBox(width: 8),
                   Expanded(
                     child: Text(
                       title,
-                      style: textTheme.titleSmall?.copyWith(
+                      style: textTheme.titleMedium?.copyWith(
                         color: selected
                             ? AppColors.onPrimaryContainer
                             : AppColors.onSurface,
                       ),
                     ),
                   ),
+                  const SizedBox(width: 8),
                   Icon(
                     selected
-                        ? Icons.radio_button_checked
+                        ? Icons.check_circle
                         : Icons.radio_button_unchecked,
-                    size: 18,
+                    size: 20,
                     color: selected ? AppColors.primary : AppColors.muted,
                   ),
                 ],
               ),
               const SizedBox(height: 6),
-              Text(description, style: textTheme.bodySmall),
+              Text(
+                description,
+                style: textTheme.bodySmall?.copyWith(
+                  color: selected
+                      ? AppColors.onPrimaryContainer
+                      : AppColors.onSurfaceVariant,
+                ),
+              ),
             ],
           ),
         ),
@@ -1165,63 +1210,104 @@ class _ParameterFormState extends State<_ParameterForm> {
       ),
     ];
 
+    final accentInputBorder = OutlineInputBorder(
+      borderRadius: BorderRadius.circular(6),
+      borderSide: BorderSide(color: AppColors.accent.withValues(alpha: 0.4)),
+    );
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _ResponsiveFieldGrid(children: fields),
         if (showLocalSearch) ...[
           const SizedBox(height: 16),
-          const Divider(),
-          const SizedBox(height: 14),
-          Text('Memetic Local Search Settings', style: textTheme.titleSmall),
-          const SizedBox(height: 4),
-          Text(
-            'Applied only during Memetic Algorithm (MA) refinement.',
-            style: textTheme.bodySmall,
-          ),
-          const SizedBox(height: 12),
-          _ResponsiveFieldGrid(
-            children: [
-              _ParamField(
-                fieldKey: const ValueKey<String>(
-                  'config_local_search_elite_fraction',
-                ),
-                controller: _eliteFractionCtrl,
-                label: 'Local Search Elite Fraction',
-                helperText: 'Range: 0.0–1.0',
-                errorText: _errorForPath('config.local_search.elite_fraction'),
-                enabled: widget.enabled,
-                decimal: true,
-                onChanged: (val) => _updateDoubleField(
-                  'config.local_search.elite_fraction',
-                  val,
-                  (v) => widget.config.copyWith(
-                    localSearch: widget.config.localSearch.copyWith(
-                      eliteFraction: v,
-                    ),
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: AppColors.accentContainer.withValues(alpha: 0.5),
+              borderRadius: BorderRadius.circular(6),
+              border: Border.all(
+                color: AppColors.accent.withValues(alpha: 0.25),
+              ),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  'Memetic Local Search Settings',
+                  style: textTheme.labelMedium?.copyWith(
+                    color: AppColors.onAccentContainer,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
-              ),
-              _ParamField(
-                fieldKey: const ValueKey<String>(
-                  'config_local_search_max_attempts',
-                ),
-                controller: _maxAttemptsCtrl,
-                label: 'Local Search Max Attempts',
-                helperText: 'Range: 1–100',
-                errorText: _errorForPath('config.local_search.max_attempts'),
-                enabled: widget.enabled,
-                onChanged: (val) => _updateIntField(
-                  'config.local_search.max_attempts',
-                  val,
-                  (v) => widget.config.copyWith(
-                    localSearch: widget.config.localSearch.copyWith(
-                      maxAttempts: v,
-                    ),
+                const SizedBox(height: 2),
+                Text(
+                  'Applied only during Memetic Algorithm (MA) refinement.',
+                  style: textTheme.labelSmall?.copyWith(
+                    color: AppColors.onAccentContainer.withValues(alpha: 0.8),
                   ),
                 ),
-              ),
-            ],
+                const SizedBox(height: 10),
+                _ResponsiveFieldGrid(
+                  maxColumns: 2,
+                  children: [
+                    _ParamField(
+                      fieldKey: const ValueKey<String>(
+                        'config_local_search_elite_fraction',
+                      ),
+                      controller: _eliteFractionCtrl,
+                      label: 'Local Search Elite Fraction',
+                      helperText: 'Range: 0.0–1.0',
+                      errorText: _errorForPath(
+                        'config.local_search.elite_fraction',
+                      ),
+                      enabled: widget.enabled,
+                      decimal: true,
+                      labelColor: AppColors.onAccentContainer,
+                      helperColor: AppColors.onAccentContainer.withValues(
+                        alpha: 0.8,
+                      ),
+                      enabledBorder: accentInputBorder,
+                      onChanged: (val) => _updateDoubleField(
+                        'config.local_search.elite_fraction',
+                        val,
+                        (v) => widget.config.copyWith(
+                          localSearch: widget.config.localSearch.copyWith(
+                            eliteFraction: v,
+                          ),
+                        ),
+                      ),
+                    ),
+                    _ParamField(
+                      fieldKey: const ValueKey<String>(
+                        'config_local_search_max_attempts',
+                      ),
+                      controller: _maxAttemptsCtrl,
+                      label: 'Local Search Max Attempts',
+                      helperText: 'Range: 1–100',
+                      errorText: _errorForPath(
+                        'config.local_search.max_attempts',
+                      ),
+                      enabled: widget.enabled,
+                      labelColor: AppColors.onAccentContainer,
+                      helperColor: AppColors.onAccentContainer.withValues(
+                        alpha: 0.8,
+                      ),
+                      enabledBorder: accentInputBorder,
+                      onChanged: (val) => _updateIntField(
+                        'config.local_search.max_attempts',
+                        val,
+                        (v) => widget.config.copyWith(
+                          localSearch: widget.config.localSearch.copyWith(
+                            maxAttempts: v,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
           ),
         ],
       ],
@@ -1230,22 +1316,23 @@ class _ParameterFormState extends State<_ParameterForm> {
 }
 
 class _ResponsiveFieldGrid extends StatelessWidget {
-  const _ResponsiveFieldGrid({required this.children});
+  const _ResponsiveFieldGrid({required this.children, this.maxColumns = 3});
 
   final List<Widget> children;
+  final int maxColumns;
 
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        final columns = constraints.maxWidth >= 900
-            ? 4
-            : (constraints.maxWidth >= 560 ? 2 : 1);
-        final itemWidth = (constraints.maxWidth - (columns - 1) * 12) / columns;
+        final columns = constraints.maxWidth >= 680
+            ? maxColumns
+            : (constraints.maxWidth >= 420 ? math.min(2, maxColumns) : 1);
+        final itemWidth = (constraints.maxWidth - (columns - 1) * 16) / columns;
 
         return Wrap(
-          spacing: 12,
-          runSpacing: 12,
+          spacing: 16,
+          runSpacing: 14,
           children: [
             for (final child in children)
               SizedBox(width: itemWidth, child: child),
@@ -1266,6 +1353,9 @@ class _ParamField extends StatelessWidget {
     required this.enabled,
     required this.onChanged,
     this.decimal = false,
+    this.labelColor,
+    this.helperColor,
+    this.enabledBorder,
   });
 
   final Key fieldKey;
@@ -1276,22 +1366,50 @@ class _ParamField extends StatelessWidget {
   final bool enabled;
   final ValueChanged<String> onChanged;
   final bool decimal;
+  final Color? labelColor;
+  final Color? helperColor;
+  final InputBorder? enabledBorder;
 
   @override
   Widget build(BuildContext context) {
-    return TextField(
-      key: fieldKey,
-      controller: controller,
-      enabled: enabled,
-      keyboardType: TextInputType.numberWithOptions(decimal: decimal),
-      style: AppTheme.monoMedium,
-      decoration: InputDecoration(
-        labelText: label,
-        helperText: helperText,
-        errorText: errorText,
-        errorMaxLines: 2,
-      ),
-      onChanged: onChanged,
+    final textTheme = Theme.of(context).textTheme;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          label,
+          style: textTheme.labelMedium?.copyWith(
+            color: labelColor ?? AppColors.onSurface,
+          ),
+        ),
+        const SizedBox(height: 4),
+        TextField(
+          key: fieldKey,
+          controller: controller,
+          enabled: enabled,
+          keyboardType: TextInputType.numberWithOptions(decimal: decimal),
+          style: AppTheme.monoMedium,
+          decoration: InputDecoration(
+            filled: true,
+            fillColor: enabled ? AppColors.surface : AppColors.surfaceVariant,
+            enabledBorder: enabledBorder,
+            errorText: errorText,
+            errorMaxLines: 2,
+          ),
+          onChanged: onChanged,
+        ),
+        if (errorText == null) ...[
+          const SizedBox(height: 4),
+          Text(
+            helperText,
+            style: textTheme.labelSmall?.copyWith(
+              color: helperColor ?? AppColors.muted,
+            ),
+          ),
+        ],
+      ],
     );
   }
 }

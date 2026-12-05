@@ -79,6 +79,7 @@ class _JobHistoryDialogState extends State<JobHistoryDialog> {
                       ),
                       IconButton(
                         tooltip: 'Refresh job history',
+                        style: AppTheme.compactIconButtonStyle,
                         onPressed: state.isLoadingHistory
                             ? null
                             : () => cubit.loadHistory(
@@ -87,8 +88,10 @@ class _JobHistoryDialogState extends State<JobHistoryDialog> {
                               ),
                         icon: const Icon(Icons.refresh, size: 18),
                       ),
+                      const SizedBox(width: 4),
                       IconButton(
                         tooltip: 'Close',
+                        style: AppTheme.compactIconButtonStyle,
                         onPressed: () {
                           final nav = Navigator.of(context);
                           if (nav.canPop()) nav.pop();
@@ -153,6 +156,7 @@ class _JobHistoryDialogState extends State<JobHistoryDialog> {
           title: 'Failed to Load Job History',
           message: state.historyError!,
           action: OutlinedButton(
+            style: AppTheme.compactOutlinedButtonStyle,
             onPressed: () => cubit.loadHistory(limit: limit, offset: offset),
             child: const Text('Retry'),
           ),
@@ -219,7 +223,7 @@ class _HistoryRow extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(6),
         border: Border.all(color: AppColors.border),
       ),
       child: Row(
@@ -275,7 +279,11 @@ class _HistoryRow extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 12),
-          OutlinedButton(onPressed: onOpen, child: const Text('Open')),
+          OutlinedButton(
+            style: AppTheme.compactOutlinedButtonStyle,
+            onPressed: onOpen,
+            child: const Text('Open'),
+          ),
         ],
       ),
     );
@@ -312,14 +320,16 @@ class _PaginationFooter extends StatelessWidget {
           ),
         ),
         OutlinedButton.icon(
+          style: AppTheme.compactOutlinedButtonStyle,
           onPressed: hasPrev ? onPrevious : null,
-          icon: const Icon(Icons.chevron_left, size: 18),
+          icon: const Icon(Icons.chevron_left, size: 16),
           label: const Text('Previous'),
         ),
         const SizedBox(width: 8),
         OutlinedButton.icon(
+          style: AppTheme.compactOutlinedButtonStyle,
           onPressed: hasNext ? onNext : null,
-          icon: const Icon(Icons.chevron_right, size: 18),
+          icon: const Icon(Icons.chevron_right, size: 16),
           label: const Text('Next'),
         ),
       ],

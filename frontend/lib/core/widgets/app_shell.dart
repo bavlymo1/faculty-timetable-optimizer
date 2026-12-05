@@ -38,6 +38,7 @@ class _AppShellState extends State<AppShell> {
   late final ApiClient _apiClient = widget.apiClient ?? ApiClient();
   late final ProblemSetupCubit _problemSetupCubit;
   late final OptimizationCubit _optimizationCubit;
+  final ScrollController _workspaceScrollController = ScrollController();
   int _selectedIndex = 0;
   bool _isSidebarExpanded = true;
   _BackendHealthState _healthState = _BackendHealthState.checking;
@@ -55,6 +56,7 @@ class _AppShellState extends State<AppShell> {
 
   @override
   void dispose() {
+    _workspaceScrollController.dispose();
     _problemSetupCubit.close();
     _optimizationCubit.close();
     _apiClient.close();
@@ -76,7 +78,12 @@ class _AppShellState extends State<AppShell> {
     });
   }
 
-  void _selectTab(int index) => setState(() => _selectedIndex = index);
+  void _selectTab(int index) {
+    setState(() => _selectedIndex = index);
+    if (_workspaceScrollController.hasClients) {
+      _workspaceScrollController.jumpTo(0);
+    }
+  }
 
   Widget _buildActiveScreen(BuildContext context) {
     return switch (_selectedIndex) {
@@ -239,6 +246,7 @@ class _AppShellState extends State<AppShell> {
                   ),
                   Expanded(
                     child: SingleChildScrollView(
+                      controller: _workspaceScrollController,
                       padding: const EdgeInsets.all(16),
                       child: Center(
                         child: ConstrainedBox(
