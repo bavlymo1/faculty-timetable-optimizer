@@ -8,6 +8,10 @@ import 'package:http/testing.dart';
 import 'package:frontend/app.dart';
 import 'package:frontend/core/network/api_client.dart';
 import 'package:frontend/core/theme/app_theme.dart';
+import 'package:frontend/core/widgets/app_sidebar.dart';
+import 'package:frontend/features/optimization/presentation/optimization_screen.dart';
+import 'package:frontend/features/problem_setup/presentation/problem_setup_screen.dart';
+import 'package:frontend/features/results/presentation/results_screen.dart';
 
 void main() {
   Future<void> pumpApp(
@@ -55,6 +59,42 @@ void main() {
     await tester.tap(find.text('Problem Setup').first);
     await tester.pumpAndSettle();
     expect(find.text('Scheduling Problem Definition'), findsOneWidget);
+  });
+
+  testWidgets('fills the available workspace on a wide browser', (
+    WidgetTester tester,
+  ) async {
+    const viewport = Size(1920, 1080);
+    final apiClient = ApiClient(
+      baseUrl: 'http://localhost:8000',
+      httpClient: MockClient(
+        (_) async => http.Response(jsonEncode({'status': 'ok'}), 200),
+      ),
+    );
+    await pumpApp(tester, apiClient, size: viewport);
+
+    final sidebar = tester.getRect(find.byType(AppSidebar));
+    void expectFullWorkspace(Finder screen) {
+      final rect = tester.getRect(screen);
+      expect(rect.left, sidebar.right + 16);
+      expect(rect.right, viewport.width - 16);
+      expect(rect.bottom, greaterThanOrEqualTo(viewport.height - 16));
+    }
+
+    expectFullWorkspace(find.byType(ProblemSetupScreen));
+    final continueButton = tester.getRect(
+      find.widgetWithText(FilledButton, 'Continue to Optimization'),
+    );
+    expect(continueButton.bottom, greaterThan(viewport.height - 64));
+
+    await tester.tap(find.text('Optimize'));
+    await tester.pumpAndSettle();
+    expectFullWorkspace(find.byType(OptimizationScreen));
+
+    await tester.tap(find.text('Results'));
+    await tester.pumpAndSettle();
+    expectFullWorkspace(find.byType(ResultsScreen));
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('survives HTTP failures and recovers on refresh', (

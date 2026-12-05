@@ -92,29 +92,36 @@ class _ProblemSetupViewState extends State<_ProblemSetupView>
       builder: (context, constraints) {
         final content = Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
           mainAxisSize: MainAxisSize.min,
           children: [
-            _buildHeaderAndActions(context, cubit, state),
-            if (state.errorMessage != null) ...[
-              const SizedBox(height: 12),
-              FeedbackBanner(
-                message: state.errorMessage!,
-                tone: StatusTone.error,
-                onDismiss: cubit.dismissMessages,
-              ),
-            ] else if (state.statusMessage != null) ...[
-              const SizedBox(height: 12),
-              FeedbackBanner(
-                message: state.statusMessage!,
-                tone: StatusTone.success,
-                onDismiss: cubit.dismissMessages,
-              ),
-            ],
-            const SizedBox(height: 16),
-            _buildMetricsStrip(state.problem),
-            const SizedBox(height: 16),
-            _buildTabbedEditor(),
-            const SizedBox(height: 16),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _buildHeaderAndActions(context, cubit, state),
+                if (state.errorMessage != null) ...[
+                  const SizedBox(height: 12),
+                  FeedbackBanner(
+                    message: state.errorMessage!,
+                    tone: StatusTone.error,
+                    onDismiss: cubit.dismissMessages,
+                  ),
+                ] else if (state.statusMessage != null) ...[
+                  const SizedBox(height: 12),
+                  FeedbackBanner(
+                    message: state.statusMessage!,
+                    tone: StatusTone.success,
+                    onDismiss: cubit.dismissMessages,
+                  ),
+                ],
+                const SizedBox(height: 16),
+                _buildMetricsStrip(state.problem),
+                const SizedBox(height: 16),
+                _buildTabbedEditor(),
+                const SizedBox(height: 16),
+              ],
+            ),
             _buildValidationFooter(context, state),
           ],
         );

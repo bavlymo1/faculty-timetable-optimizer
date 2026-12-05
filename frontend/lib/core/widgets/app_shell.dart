@@ -299,15 +299,21 @@ class _AppShellState extends State<AppShell> {
                       ),
                     ),
                   Expanded(
-                    child: SingleChildScrollView(
-                      controller: _workspaceScrollController,
-                      padding: const EdgeInsets.all(16),
-                      child: Center(
-                        child: ConstrainedBox(
-                          constraints: const BoxConstraints(maxWidth: 1360),
-                          child: Builder(builder: _buildActiveScreen),
-                        ),
-                      ),
+                    child: LayoutBuilder(
+                      builder: (context, constraints) {
+                        const padding = EdgeInsets.all(16);
+                        final content = constraints.deflate(padding);
+                        return SingleChildScrollView(
+                          controller: _workspaceScrollController,
+                          padding: padding,
+                          child: ConstrainedBox(
+                            constraints: BoxConstraints(
+                              minHeight: content.maxHeight,
+                            ),
+                            child: Builder(builder: _buildActiveScreen),
+                          ),
+                        );
+                      },
                     ),
                   ),
                 ],
