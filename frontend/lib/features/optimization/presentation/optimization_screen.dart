@@ -184,8 +184,7 @@ class _OptimizationWorkspaceState extends State<_OptimizationWorkspace> {
 
                 final controlsCard = SectionCard(
                   title: 'Execution Controls',
-                  subtitle:
-                      'Run the optimization and open the generated timetable upon completion.',
+                  subtitle: 'Run the optimization and open the generated timetable upon completion.',
                   showHeaderDivider: true,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -811,20 +810,17 @@ class _ModeSelector extends StatelessWidget {
         (
           mode: OptimizationMode.ga,
           title: 'Genetic Algorithm (GA)',
-          description:
-              'GA uses population-based evolutionary optimization with selection, crossover, and mutation.',
+          description: 'GA uses population-based evolutionary optimization with selection, crossover, and mutation.',
         ),
         (
           mode: OptimizationMode.ma,
           title: 'Memetic Algorithm (MA)',
-          description:
-              'MA extends GA with a local-search improvement stage applied to candidate schedules.',
+          description: 'MA extends GA with a local-search improvement stage applied to candidate schedules.',
         ),
         (
           mode: OptimizationMode.compare,
           title: 'Compare Both',
-          description:
-              'Run both algorithms sequentially with identical problem inputs, seed, and evaluation budget.',
+          description: 'Run both algorithms sequentially with identical problem inputs, seed, and evaluation budget.',
         ),
       ];
 

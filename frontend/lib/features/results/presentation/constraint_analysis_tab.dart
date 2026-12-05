@@ -32,66 +32,33 @@ class ConstraintAnalysisTab extends StatelessWidget {
       children: [
         _buildSolutionBanner(),
         const SizedBox(height: 16),
-        LayoutBuilder(
-          builder: (context, constraints) {
-            final isWide = constraints.maxWidth >= 720;
-            final cards = <Widget>[
-              MetricCard(
-                label: 'Hard Violations',
-                value: '${fitness.hardViolations}',
-                detail: 'Must equal 0 for feasibility',
-                tone: fitness.hardViolations == 0
-                    ? StatusTone.success
-                    : StatusTone.error,
-                icon: fitness.hardViolations == 0
-                    ? Icons.check_circle_outline
-                    : Icons.error_outline,
-              ),
-              MetricCard(
-                label: 'Soft Penalty',
-                value: '${fitness.softPenalty}',
-                detail: 'Lower indicates higher quality',
-                tone: fitness.softPenalty == 0
-                    ? StatusTone.success
-                    : StatusTone.accent,
-                icon: Icons.tune,
-              ),
-              MetricCard(
-                label: 'Fitness (H, S)',
-                value: '(${fitness.hardViolations}, ${fitness.softPenalty})',
-                detail:
-                    '${algorithmShortLabel(result.algorithm)} backend tuple',
-                tone: StatusTone.primary,
-                icon: Icons.analytics_outlined,
-              ),
-              MetricCard(
-                label: 'Assigned Sessions',
-                value: '${result.assignments.length}',
-                detail: 'Stop: ${stopReasonLabel(result.metrics.stopReason)}',
-                tone: StatusTone.neutral,
-                icon: Icons.event_note_outlined,
-              ),
-            ];
-
-            if (isWide) {
-              return Row(
-                children: [
-                  for (var i = 0; i < cards.length; i++) ...[
-                    if (i > 0) const SizedBox(width: 12),
-                    Expanded(child: cards[i]),
-                  ],
-                ],
-              );
-            }
-
-            return Wrap(
-              spacing: 12,
-              runSpacing: 12,
-              children: [
-                for (final card in cards) SizedBox(width: 240, child: card),
-              ],
-            );
-          },
+        SummaryStrip(
+          cells: <SummaryCellData>[
+            (
+              label: 'Fitness (Hard, Soft)',
+              value: '(${fitness.hardViolations}, ${fitness.softPenalty})',
+              valueColor: AppColors.primary,
+            ),
+            (
+              label: 'Hard Violations',
+              value: '${fitness.hardViolations}',
+              valueColor: fitness.hardViolations == 0
+                  ? AppColors.success
+                  : AppColors.error,
+            ),
+            (
+              label: 'Soft Penalty',
+              value: '${fitness.softPenalty}',
+              valueColor: fitness.softPenalty == 0
+                  ? AppColors.success
+                  : AppColors.onWarningContainer,
+            ),
+            (
+              label: 'Assigned Sessions',
+              value: '${result.assignments.length}',
+              valueColor: null,
+            ),
+          ],
         ),
         const SizedBox(height: 16),
         LayoutBuilder(
@@ -99,32 +66,35 @@ class ConstraintAnalysisTab extends StatelessWidget {
             final hardCard = SectionCard(
               title: 'Hard Constraints',
               subtitle: 'Must Equal 0',
-              trailing: StatusBadge(
-                label: 'H = ${fitness.hardViolations}',
-                tone: fitness.hardViolations == 0
-                    ? StatusTone.success
-                    : StatusTone.error,
+              showHeaderDivider: true,
+              trailing: Text(
+                '${fitness.hardViolations} Violations',
+                style: AppTheme.monoSmall.copyWith(
+                  color: fitness.hardViolations == 0
+                      ? AppColors.success
+                      : AppColors.error,
+                ),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   _BreakdownRow(
-                    label: 'Lecturer conflicts',
+                    label: 'Lecturer scheduling conflicts',
                     description: 'Same lecturer scheduled in multiple sessions at the same time',
                     count: breakdown.lecturerConflicts,
                     isHard: true,
                   ),
-                  const Divider(height: 20),
+                  const Divider(height: 1),
                   _BreakdownRow(
-                    label: 'Classroom conflicts',
+                    label: 'Classroom scheduling conflicts',
                     description: 'Same classroom assigned to multiple sessions at the same time',
                     count: breakdown.roomConflicts,
                     isHard: true,
                   ),
-                  const Divider(height: 20),
+                  const Divider(height: 1),
                   _BreakdownRow(
-                    label: 'Mandatory student-group conflicts',
+                    label: 'Mandatory student-group course overlaps',
                     description: 'Same student group booked in overlapping mandatory sessions',
                     count: breakdown.groupConflicts,
                     isHard: true,
@@ -136,28 +106,47 @@ class ConstraintAnalysisTab extends StatelessWidget {
             final softCard = SectionCard(
               title: 'Soft Constraints',
               subtitle: 'S = 5 * elective_overlaps + 1 * student_gaps',
-              trailing: StatusBadge(
-                label: 'S = ${fitness.softPenalty}',
-                tone: fitness.softPenalty == 0
-                    ? StatusTone.success
-                    : StatusTone.warning,
+              showHeaderDivider: true,
+              trailing: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                decoration: BoxDecoration(
+                  color: fitness.softPenalty == 0
+                      ? AppColors.successContainer
+                      : AppColors.warningContainer,
+                  borderRadius: BorderRadius.circular(6),
+                ),
+                child: Text(
+                  '${fitness.softPenalty} Total Penalty',
+                  style: AppTheme.monoSmall.copyWith(
+                    color: fitness.softPenalty == 0
+                        ? AppColors.onSuccessContainer
+                        : AppColors.onWarningContainer,
+                  ),
+                ),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   _BreakdownRow(
-                    label: 'Elective overlaps',
-                    description: 'Weight 5 per elective pair overlap',
+                    label:
+                        'Conflicting elective course combinations (weight 5)',
+                    description:
+                        '${breakdown.electiveOverlaps} × 5 = ${breakdown.electiveOverlaps * 5} penalty',
                     count: breakdown.electiveOverlaps,
                     isHard: false,
+                    pillSuffix: breakdown.electiveOverlaps == 1
+                        ? 'overlap'
+                        : 'overlaps',
                   ),
-                  const Divider(height: 20),
+                  const Divider(height: 1),
                   _BreakdownRow(
-                    label: 'Student timetable gaps',
-                    description: 'Weight 1 per idle slot gap for a group',
+                    label: 'Unnecessary gaps in student-group timetables (weight 1)',
+                    description:
+                        '${breakdown.studentGaps} × 1 = ${breakdown.studentGaps} penalty',
                     count: breakdown.studentGaps,
                     isHard: false,
+                    pillSuffix: 'idle slots',
                   ),
                 ],
               ),
@@ -168,7 +157,7 @@ class ConstraintAnalysisTab extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Expanded(child: hardCard),
-                  const SizedBox(width: 16),
+                  const SizedBox(width: 24),
                   Expanded(child: softCard),
                 ],
               );
@@ -235,40 +224,68 @@ class _BreakdownRow extends StatelessWidget {
     required this.description,
     required this.count,
     required this.isHard,
+    this.pillSuffix,
   });
 
   final String label;
   final String description;
   final int count;
   final bool isHard;
+  final String? pillSuffix;
 
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
-    final StatusTone tone;
-    if (count == 0) {
-      tone = StatusTone.success;
-    } else if (isHard) {
-      tone = StatusTone.error;
-    } else {
-      tone = StatusTone.warning;
-    }
 
-    return Row(
-      children: [
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(label, style: textTheme.titleSmall),
-              const SizedBox(height: 2),
-              Text(description, style: textTheme.bodySmall),
-            ],
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 10),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  label,
+                  style: textTheme.bodyMedium?.copyWith(
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(description, style: textTheme.labelSmall),
+              ],
+            ),
           ),
-        ),
-        const SizedBox(width: 12),
-        StatusBadge(label: '$count', tone: tone, showDot: false),
-      ],
+          const SizedBox(width: 12),
+          if (isHard)
+            Text(
+              '$count',
+              style: AppTheme.monoSmall.copyWith(
+                fontWeight: FontWeight.w600,
+                color: count == 0 ? AppColors.success : AppColors.error,
+              ),
+            )
+          else
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+              decoration: BoxDecoration(
+                color: count == 0
+                    ? AppColors.successContainer
+                    : AppColors.warningContainer,
+                borderRadius: BorderRadius.circular(6),
+              ),
+              child: Text(
+                pillSuffix == null ? '$count' : '$count $pillSuffix',
+                style: AppTheme.monoSmall.copyWith(
+                  fontWeight: FontWeight.w600,
+                  color: count == 0
+                      ? AppColors.onSuccessContainer
+                      : AppColors.onWarningContainer,
+                ),
+              ),
+            ),
+        ],
+      ),
     );
   }
 }
@@ -285,43 +302,50 @@ class _ConstraintDetailsTable extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
-    final headerStyle = textTheme.labelMedium?.copyWith(
-      fontWeight: FontWeight.w600,
-    );
+    final headerStyle = textTheme.labelMedium;
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        return SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: ConstrainedBox(
-            constraints: BoxConstraints(
-              minWidth: constraints.hasBoundedWidth
-                  ? constraints.maxWidth
-                  : 760,
-            ),
-            child: DataTable(
-              headingRowColor: WidgetStateProperty.all(
-                AppColors.surfaceVariant,
+        return Container(
+          decoration: BoxDecoration(
+            border: Border.all(color: AppColors.border),
+            borderRadius: BorderRadius.circular(6),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                minWidth: constraints.hasBoundedWidth
+                    ? constraints.maxWidth
+                    : 760,
               ),
-              columnSpacing: 20,
-              horizontalMargin: 14,
-              border: TableBorder.all(
-                color: AppColors.border,
-                borderRadius: BorderRadius.circular(6),
+              child: DataTable(
+                headingRowColor: WidgetStateProperty.all(
+                  AppColors.surfaceVariant,
+                ),
+                headingRowHeight: 38,
+                dataRowMinHeight: 44,
+                dataRowMaxHeight: 52,
+                columnSpacing: 20,
+                horizontalMargin: 14,
+                border: const TableBorder(
+                  horizontalInside: BorderSide(color: AppColors.border),
+                ),
+                columns: [
+                  DataColumn(label: Text('Severity', style: headerStyle)),
+                  DataColumn(label: Text('Type', style: headerStyle)),
+                  DataColumn(label: Text('Resources', style: headerStyle)),
+                  DataColumn(label: Text('Day', style: headerStyle)),
+                  DataColumn(label: Text('Slots', style: headerStyle)),
+                  DataColumn(label: Text('Session IDs', style: headerStyle)),
+                  DataColumn(label: Text('Count', style: headerStyle)),
+                ],
+                rows: [
+                  for (final detail in details)
+                    _buildRow(context, detail, textTheme),
+                ],
               ),
-              columns: [
-                DataColumn(label: Text('Severity', style: headerStyle)),
-                DataColumn(label: Text('Type', style: headerStyle)),
-                DataColumn(label: Text('Resources', style: headerStyle)),
-                DataColumn(label: Text('Day', style: headerStyle)),
-                DataColumn(label: Text('Slots', style: headerStyle)),
-                DataColumn(label: Text('Session IDs', style: headerStyle)),
-                DataColumn(label: Text('Count', style: headerStyle)),
-              ],
-              rows: [
-                for (final detail in details)
-                  _buildRow(context, detail, textTheme),
-              ],
             ),
           ),
         );
@@ -345,19 +369,28 @@ class _ConstraintDetailsTable extends StatelessWidget {
           StatusBadge(
             label: hard ? 'Hard' : 'Soft',
             tone: hard ? StatusTone.error : StatusTone.warning,
+            showDot: false,
             mono: false,
           ),
         ),
         DataCell(
-          Text(constraintTypeLabel(detail.kind), style: textTheme.bodyMedium),
+          Text(
+            constraintTypeLabel(detail.kind),
+            style: textTheme.bodySmall?.copyWith(
+              color: AppColors.onSurface,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
         ),
         DataCell(
           Text(
             resolvedResources.isEmpty ? '—' : resolvedResources,
-            style: textTheme.bodyMedium,
+            style: detail.kind == ConstraintKind.electiveOverlap
+                ? AppTheme.monoSmall.copyWith(color: AppColors.primary)
+                : textTheme.bodySmall?.copyWith(color: AppColors.onSurface),
           ),
         ),
-        DataCell(Text(detail.day, style: textTheme.bodyMedium)),
+        DataCell(Text(detail.day, style: textTheme.bodySmall)),
         DataCell(
           Text(
             detail.slots.isEmpty ? '—' : detail.slots.join(', '),

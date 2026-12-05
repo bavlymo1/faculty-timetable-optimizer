@@ -2,8 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/feedback_state.dart';
-import '../../../core/widgets/section_card.dart';
-import '../../../core/widgets/status_badge.dart';
 import '../../optimization/models/optimization_models.dart';
 import '../../problem_setup/models/problem_models.dart';
 import 'results_helpers.dart';
@@ -83,6 +81,7 @@ class _TimetableTabState extends State<TimetableTab> {
 
   @override
   Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
     final problemIndex = ProblemIndex(widget.problem);
     final filteredAssignments = _filterAssignments(widget.result.assignments);
     final conflictSessionIds = _hardConflictSessionIds();
@@ -91,49 +90,89 @@ class _TimetableTabState extends State<TimetableTab> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
-        SectionCard(
-          title: 'Filter Timetable',
-          subtitle:
-              'Showing ${filteredAssignments.length} of ${widget.result.assignments.length} scheduled sessions',
-          trailing: OutlinedButton.icon(
-            onPressed: _hasActiveFilters ? _resetFilters : null,
-            icon: const Icon(Icons.filter_alt_off_outlined, size: 16),
-            label: const Text('Reset Filters'),
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: AppColors.surface,
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(color: AppColors.border),
           ),
-          child: Wrap(
-            spacing: 12,
-            runSpacing: 12,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
             children: [
-              _FilterDropdown(
-                label: 'Student Group',
-                allLabel: 'All groups',
-                value: _selectedGroupId,
-                items: [
-                  for (final g in widget.problem.studentGroups)
-                    (id: g.id, label: g.name),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Expanded(
+                    child: Wrap(
+                      spacing: 12,
+                      runSpacing: 10,
+                      crossAxisAlignment: WrapCrossAlignment.end,
+                      children: [
+                        _FilterDropdown(
+                          label: 'Student Group',
+                          allLabel: 'All groups',
+                          value: _selectedGroupId,
+                          items: [
+                            for (final g in widget.problem.studentGroups)
+                              (id: g.id, label: g.name),
+                          ],
+                          onChanged: (value) =>
+                              setState(() => _selectedGroupId = value),
+                        ),
+                        _FilterDropdown(
+                          label: 'Lecturer',
+                          allLabel: 'All lecturers',
+                          value: _selectedLecturerId,
+                          items: [
+                            for (final l in widget.problem.lecturers)
+                              (id: l.id, label: l.name),
+                          ],
+                          onChanged: (value) =>
+                              setState(() => _selectedLecturerId = value),
+                        ),
+                        _FilterDropdown(
+                          label: 'Classroom',
+                          allLabel: 'All classrooms',
+                          value: _selectedRoomId,
+                          items: [
+                            for (final r in widget.problem.rooms)
+                              (id: r.id, label: r.name),
+                          ],
+                          onChanged: (value) =>
+                              setState(() => _selectedRoomId = value),
+                        ),
+                        OutlinedButton.icon(
+                          style: AppTheme.compactOutlinedButtonStyle,
+                          onPressed: _hasActiveFilters ? _resetFilters : null,
+                          icon: const Icon(
+                            Icons.filter_alt_off_outlined,
+                            size: 16,
+                          ),
+                          label: const Text('Reset Filters'),
+                        ),
+                      ],
+                    ),
+                  ),
                 ],
-                onChanged: (value) => setState(() => _selectedGroupId = value),
               ),
-              _FilterDropdown(
-                label: 'Lecturer',
-                allLabel: 'All lecturers',
-                value: _selectedLecturerId,
-                items: [
-                  for (final l in widget.problem.lecturers)
-                    (id: l.id, label: l.name),
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 12,
+                runSpacing: 8,
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  Text(
+                    'Showing ${filteredAssignments.length} of ${widget.result.assignments.length} scheduled sessions',
+                    style: textTheme.labelSmall,
+                  ),
+                  _CourseLegendStrip(
+                    courses: widget.problem.courses,
+                    problemIndex: problemIndex,
+                  ),
                 ],
-                onChanged: (value) =>
-                    setState(() => _selectedLecturerId = value),
-              ),
-              _FilterDropdown(
-                label: 'Classroom',
-                allLabel: 'All classrooms',
-                value: _selectedRoomId,
-                items: [
-                  for (final r in widget.problem.rooms)
-                    (id: r.id, label: r.name),
-                ],
-                onChanged: (value) => setState(() => _selectedRoomId = value),
               ),
             ],
           ),
@@ -151,29 +190,87 @@ class _TimetableTabState extends State<TimetableTab> {
             title: 'No Matching Sessions',
             description: 'No scheduled sessions match the active Student Group, Lecturer, and Classroom filters.',
             action: OutlinedButton(
+              style: AppTheme.compactOutlinedButtonStyle,
               onPressed: _resetFilters,
               child: const Text('Reset Filters'),
             ),
           )
         else
-          SectionCard(
-            title: 'Weekly Schedule',
-            subtitle:
-                '${widget.problem.workingSchedule.days.length} days · ${widget.problem.workingSchedule.slots.length} time slots',
-            trailing: conflictSessionIds.isNotEmpty
-                ? const StatusBadge(
-                    label: 'Conflicts highlighted',
-                    tone: StatusTone.error,
-                    icon: Icons.warning_amber_rounded,
-                    mono: false,
-                  )
-                : null,
-            child: TimetableGrid(
-              problemIndex: problemIndex,
-              assignments: filteredAssignments,
-              conflictSessionIds: conflictSessionIds,
-            ),
+          TimetableGrid(
+            problemIndex: problemIndex,
+            assignments: filteredAssignments,
+            conflictSessionIds: conflictSessionIds,
           ),
+      ],
+    );
+  }
+}
+
+class _CourseLegendStrip extends StatelessWidget {
+  const _CourseLegendStrip({required this.courses, required this.problemIndex});
+
+  final List<Course> courses;
+  final ProblemIndex problemIndex;
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    final visibleCourses = courses.take(6).toList();
+    final extraCount = courses.length - visibleCourses.length;
+
+    return Wrap(
+      spacing: 12,
+      runSpacing: 6,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        for (final course in visibleCourses)
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 12,
+                height: 12,
+                decoration: BoxDecoration(
+                  color: problemIndex.paletteForCourse(course.id).background,
+                  borderRadius: BorderRadius.circular(3),
+                  border: Border.all(
+                    color: problemIndex
+                        .paletteForCourse(course.id)
+                        .foreground
+                        .withValues(alpha: 0.3),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 6),
+              Text(
+                course.id,
+                style: textTheme.labelSmall?.copyWith(
+                  color: AppColors.onSurface,
+                ),
+              ),
+            ],
+          ),
+        if (extraCount > 0)
+          Text('+$extraCount more', style: textTheme.labelSmall),
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 12,
+              height: 12,
+              decoration: BoxDecoration(
+                color: AppColors.errorContainer,
+                borderRadius: BorderRadius.circular(3),
+                border: Border.all(color: AppColors.error, width: 2),
+              ),
+            ),
+            const SizedBox(width: 6),
+            Text(
+              'Hard conflict',
+              style: textTheme.labelSmall?.copyWith(color: AppColors.error),
+            ),
+          ],
+        ),
       ],
     );
   }
@@ -196,33 +293,54 @@ class _FilterDropdown extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+
     return SizedBox(
-      width: 240,
-      child: InputDecorator(
-        decoration: InputDecoration(labelText: label),
-        child: DropdownButtonHideUnderline(
-          child: DropdownButton<String?>(
-            value: value,
-            isDense: true,
-            isExpanded: true,
-            items: <DropdownMenuItem<String?>>[
-              DropdownMenuItem<String?>(
-                value: null,
-                child: Text(
-                  allLabel,
-                  style: Theme.of(context).textTheme.bodyMedium
-                      ?.copyWith(color: AppColors.onSurfaceVariant),
+      width: 210,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(label, style: textTheme.labelSmall),
+          const SizedBox(height: 4),
+          Container(
+            height: 36,
+            padding: const EdgeInsets.symmetric(horizontal: 10),
+            decoration: BoxDecoration(
+              color: AppColors.surface,
+              borderRadius: BorderRadius.circular(6),
+              border: Border.all(color: AppColors.border),
+            ),
+            alignment: Alignment.center,
+            child: DropdownButtonHideUnderline(
+              child: DropdownButton<String?>(
+                value: value,
+                isDense: true,
+                isExpanded: true,
+                style: textTheme.bodySmall?.copyWith(
+                  color: AppColors.onSurface,
                 ),
+                items: <DropdownMenuItem<String?>>[
+                  DropdownMenuItem<String?>(
+                    value: null,
+                    child: Text(
+                      allLabel,
+                      style: textTheme.bodySmall?.copyWith(
+                        color: AppColors.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                  for (final item in items)
+                    DropdownMenuItem<String?>(
+                      value: item.id,
+                      child: Text(item.label, overflow: TextOverflow.ellipsis),
+                    ),
+                ],
+                onChanged: onChanged,
               ),
-              for (final item in items)
-                DropdownMenuItem<String?>(
-                  value: item.id,
-                  child: Text(item.label, overflow: TextOverflow.ellipsis),
-                ),
-            ],
-            onChanged: onChanged,
+            ),
           ),
-        ),
+        ],
       ),
     );
   }
@@ -248,8 +366,8 @@ class _TimetableGridState extends State<TimetableGrid> {
   final ScrollController _horizontalController = ScrollController();
   final ScrollController _verticalController = ScrollController();
 
-  static const double _slotColumnWidth = 88;
-  static const double _dayColumnWidth = 216;
+  static const double _slotColumnWidth = 100;
+  static const double _dayColumnWidth = 210;
   static const double _maxGridHeight = 680;
 
   @override
@@ -331,7 +449,7 @@ class _TimetableGridState extends State<TimetableGrid> {
 
   Widget _buildHeaderRow(BuildContext context, List<String> days) {
     final headerStyle = Theme.of(context).textTheme.labelMedium
-        ?.copyWith(fontWeight: FontWeight.w600);
+        ?.copyWith(color: AppColors.onSurfaceVariant);
 
     return Container(
       decoration: const BoxDecoration(
@@ -344,7 +462,7 @@ class _TimetableGridState extends State<TimetableGrid> {
             width: _slotColumnWidth,
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-              child: Text('Time', style: headerStyle),
+              child: Text('Time Slot', style: headerStyle),
             ),
           ),
           for (final day in days)
@@ -359,7 +477,8 @@ class _TimetableGridState extends State<TimetableGrid> {
                 ),
                 child: Text(
                   day,
-                  style: headerStyle,
+                  textAlign: TextAlign.center,
+                  style: headerStyle?.copyWith(color: AppColors.onSurface),
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
@@ -378,6 +497,7 @@ class _TimetableGridState extends State<TimetableGrid> {
   }) {
     return Container(
       decoration: BoxDecoration(
+        color: AppColors.surface,
         border: isLast
             ? null
             : const Border(bottom: BorderSide(color: AppColors.border)),
@@ -388,15 +508,18 @@ class _TimetableGridState extends State<TimetableGrid> {
           children: [
             Container(
               width: _slotColumnWidth,
-              color: AppColors.background,
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+              color: AppColors.surface,
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
               alignment: Alignment.topLeft,
-              child: Text(slot, style: AppTheme.monoMedium),
+              child: Text(
+                slot,
+                style: AppTheme.monoSmall.copyWith(color: AppColors.muted),
+              ),
             ),
             for (final day in days)
               Expanded(
                 child: Container(
-                  constraints: const BoxConstraints(minHeight: 84),
+                  constraints: const BoxConstraints(minHeight: 72),
                   decoration: const BoxDecoration(
                     color: AppColors.surface,
                     border: Border(left: BorderSide(color: AppColors.border)),
@@ -418,12 +541,41 @@ class _TimetableGridState extends State<TimetableGrid> {
       return const SizedBox.shrink();
     }
 
+    if (sessions.length == 2) {
+      return Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(
+            child: _SessionCard(
+              assignment: sessions[0],
+              problemIndex: widget.problemIndex,
+              hasConflict: widget.conflictSessionIds.contains(
+                sessions[0].sessionId,
+              ),
+              isNarrow: true,
+            ),
+          ),
+          const SizedBox(width: 4),
+          Expanded(
+            child: _SessionCard(
+              assignment: sessions[1],
+              problemIndex: widget.problemIndex,
+              hasConflict: widget.conflictSessionIds.contains(
+                sessions[1].sessionId,
+              ),
+              isNarrow: true,
+            ),
+          ),
+        ],
+      );
+    }
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
         for (var i = 0; i < sessions.length; i++) ...[
-          if (i > 0) const SizedBox(height: 6),
+          if (i > 0) const SizedBox(height: 4),
           _SessionCard(
             assignment: sessions[i],
             problemIndex: widget.problemIndex,
@@ -442,11 +594,13 @@ class _SessionCard extends StatelessWidget {
     required this.assignment,
     required this.problemIndex,
     required this.hasConflict,
+    this.isNarrow = false,
   });
 
   final Assignment assignment;
   final ProblemIndex problemIndex;
   final bool hasConflict;
+  final bool isNarrow;
 
   @override
   Widget build(BuildContext context) {
@@ -460,7 +614,7 @@ class _SessionCard extends StatelessWidget {
         : palette.foreground;
     final borderColor = hasConflict
         ? AppColors.error
-        : palette.foreground.withValues(alpha: 0.22);
+        : palette.foreground.withValues(alpha: 0.25);
 
     final courseName = problemIndex.courseName(assignment.courseId);
     final lecturerName = problemIndex.lecturerName(assignment.lecturerId);
@@ -472,7 +626,7 @@ class _SessionCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: backgroundColor,
         borderRadius: BorderRadius.circular(6),
-        border: Border.all(color: borderColor, width: hasConflict ? 1.5 : 1),
+        border: Border.all(color: borderColor, width: hasConflict ? 2 : 1),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -480,26 +634,30 @@ class _SessionCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
-                decoration: BoxDecoration(
-                  color: foregroundColor.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(4),
-                ),
-                child: Text(
-                  assignment.courseId,
-                  style: AppTheme.monoSmall.copyWith(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w600,
-                    color: foregroundColor,
-                  ),
+              Text(
+                assignment.courseId,
+                style: AppTheme.monoSmall.copyWith(
+                  fontWeight: FontWeight.w600,
+                  color: foregroundColor,
                 ),
               ),
-              const Spacer(),
-              if (hasConflict)
+              const SizedBox(width: 4),
+              Expanded(
+                child: Text(
+                  roomName,
+                  textAlign: TextAlign.right,
+                  style: AppTheme.monoSmall.copyWith(
+                    fontSize: 11,
+                    color: foregroundColor,
+                  ),
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              if (hasConflict) ...[
+                const SizedBox(width: 4),
                 Container(
                   padding: const EdgeInsets.symmetric(
-                    horizontal: 6,
+                    horizontal: 5,
                     vertical: 1,
                   ),
                   decoration: BoxDecoration(
@@ -515,74 +673,52 @@ class _SessionCard extends StatelessWidget {
                     ),
                   ),
                 ),
+              ],
             ],
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: 2),
           Text(
             courseName,
-            style: textTheme.titleSmall?.copyWith(
+            style: textTheme.labelMedium?.copyWith(
               color: foregroundColor,
-              fontSize: 13,
-            ),
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-          ),
-          const SizedBox(height: 4),
-          _SessionMetaRow(
-            icon: Icons.person_outline,
-            text: lecturerName,
-            color: foregroundColor,
-          ),
-          const SizedBox(height: 2),
-          _SessionMetaRow(
-            icon: Icons.meeting_room_outlined,
-            text: roomName,
-            color: foregroundColor,
-          ),
-          if (groupsText.isNotEmpty) ...[
-            const SizedBox(height: 2),
-            _SessionMetaRow(
-              icon: Icons.groups_outlined,
-              text: groupsText,
-              color: foregroundColor,
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-}
-
-class _SessionMetaRow extends StatelessWidget {
-  const _SessionMetaRow({
-    required this.icon,
-    required this.text,
-    required this.color,
-  });
-
-  final IconData icon;
-  final String text;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Icon(icon, size: 12, color: color.withValues(alpha: 0.85)),
-        const SizedBox(width: 4),
-        Expanded(
-          child: Text(
-            text,
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-              fontSize: 11.5,
-              height: 15 / 11.5,
-              color: color.withValues(alpha: 0.92),
+              letterSpacing: 0,
             ),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
           ),
-        ),
-      ],
+          const SizedBox(height: 4),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  lecturerName,
+                  style: textTheme.labelSmall?.copyWith(
+                    color: foregroundColor.withValues(alpha: 0.9),
+                    letterSpacing: 0,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              if (!isNarrow && groupsText.isNotEmpty) ...[
+                const SizedBox(width: 4),
+                Flexible(
+                  child: Text(
+                    groupsText,
+                    textAlign: TextAlign.right,
+                    style: textTheme.labelSmall?.copyWith(
+                      color: foregroundColor.withValues(alpha: 0.78),
+                      letterSpacing: 0,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ],
+      ),
     );
   }
 }

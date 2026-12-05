@@ -121,8 +121,7 @@ class _RequirementsMatrixTabState extends State<RequirementsMatrixTab> {
 
     return SectionCard(
       title: 'Lecturer × Course Teaching Hours',
-      subtitle:
-          'Edit any cell (0 or greater). Nonzero assignments are highlighted; row and column totals update automatically.',
+      subtitle: 'Edit any cell (0 or greater). Nonzero assignments are highlighted; row and column totals update automatically.',
       trailing: Wrap(
         spacing: 12,
         runSpacing: 8,
@@ -372,7 +371,9 @@ class _RequirementsMatrixTabState extends State<RequirementsMatrixTab> {
             ),
             child: Text(
               'Row Total',
-              style: textTheme.labelMedium?.copyWith(color: AppColors.onSurface),
+              style: textTheme.labelMedium?.copyWith(
+                color: AppColors.onSurface,
+              ),
             ),
           ),
         ],
@@ -545,7 +546,9 @@ class _RequirementsMatrixTabState extends State<RequirementsMatrixTab> {
             alignment: Alignment.centerLeft,
             child: Text(
               'COLUMN TOTAL',
-              style: textTheme.labelMedium?.copyWith(color: AppColors.onSurface),
+              style: textTheme.labelMedium?.copyWith(
+                color: AppColors.onSurface,
+              ),
             ),
           ),
           for (final course in courses)

@@ -46,11 +46,7 @@ class EntitiesTab extends StatelessWidget {
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               mainAxisSize: MainAxisSize.min,
-              children: [
-                lecturersCard,
-                const SizedBox(height: 16),
-                roomsCard,
-              ],
+              children: [lecturersCard, const SizedBox(height: 16), roomsCard],
             );
           },
         ),

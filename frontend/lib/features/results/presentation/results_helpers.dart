@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../optimization/models/optimization_models.dart';
-import '../../optimization/presentation/job_status_helpers.dart';
 import '../../problem_setup/models/problem_models.dart';
 
 typedef CourseCardPalette = ({Color background, Color foreground});
@@ -99,8 +98,6 @@ String algorithmFullLabel(AlgorithmType algorithm) {
     AlgorithmType.ma => 'Memetic Algorithm (MA)',
   };
 }
-
-String modeLabel(OptimizationMode mode) => optimizationModeLabel(mode);
 
 bool isPartialSolution(Job job, AlgorithmResult result) {
   return job.status == JobStatus.cancelled ||

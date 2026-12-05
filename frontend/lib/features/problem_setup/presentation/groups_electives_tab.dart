@@ -59,11 +59,7 @@ class _GroupsElectivesTabState extends State<GroupsElectivesTab> {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           mainAxisSize: MainAxisSize.min,
-          children: [
-            groupsCard,
-            const SizedBox(height: 16),
-            electivesCard,
-          ],
+          children: [groupsCard, const SizedBox(height: 16), electivesCard],
         );
       },
     );
@@ -191,8 +187,7 @@ class _GroupsElectivesTabState extends State<GroupsElectivesTab> {
 
     return SectionCard(
       title: 'Non-Overlapping Elective Pairs',
-      subtitle:
-          'Soft constraint (weight 5) — pairs of elective courses that should ideally not overlap.',
+      subtitle: 'Soft constraint (weight 5) — pairs of elective courses that should ideally not overlap.',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
@@ -399,7 +394,9 @@ class _GroupTableRow extends StatelessWidget {
             child: group.mandatoryCourseIds.isEmpty
                 ? Text(
                     'No mandatory courses selected.',
-                    style: textTheme.bodySmall?.copyWith(color: AppColors.error),
+                    style: textTheme.bodySmall?.copyWith(
+                      color: AppColors.error,
+                    ),
                   )
                 : Text(
                     group.mandatoryCourseIds.join(', '),

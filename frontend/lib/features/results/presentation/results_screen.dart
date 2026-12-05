@@ -2,9 +2,9 @@ import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/feedback_state.dart';
+import '../../../core/widgets/section_card.dart';
 import '../../../core/widgets/status_badge.dart';
 import '../../optimization/models/optimization_models.dart';
-import '../../optimization/presentation/job_status_helpers.dart';
 import 'comparison_tab.dart';
 import 'constraint_analysis_tab.dart';
 import 'results_helpers.dart';
@@ -113,6 +113,13 @@ class _ResultsScreenState extends State<ResultsScreen>
 
   Widget _buildHeader(BuildContext context, Job? job) {
     final textTheme = Theme.of(context).textTheme;
+    final hasAnyResult =
+        job != null && (job.results.ga != null || job.results.ma != null);
+    final activeResult = hasAnyResult
+        ? (_resultFor(job, _selectedAlgorithm) ??
+              job.results.ga ??
+              job.results.ma)
+        : null;
 
     return Wrap(
       alignment: WrapAlignment.spaceBetween,
@@ -120,47 +127,50 @@ class _ResultsScreenState extends State<ResultsScreen>
       spacing: 12,
       runSpacing: 12,
       children: [
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
+        Wrap(
+          spacing: 10,
+          runSpacing: 8,
+          crossAxisAlignment: WrapCrossAlignment.center,
           children: [
             Text('Optimization Results', style: textTheme.headlineMedium),
-            const SizedBox(height: 4),
-            Text(
-              'Inspect generated weekly timetables, constraint violation breakdowns, and convergence comparisons.',
-              style: textTheme.bodySmall,
-            ),
-          ],
-        ),
-        if (job != null)
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
+            if (job != null && activeResult != null)
+              _FeasibilitySummaryPill(job: job, result: activeResult),
+            if (job != null)
               StatusBadge(
                 label: 'Job ${job.jobId}',
                 tone: StatusTone.neutral,
                 showDot: false,
               ),
-              StatusBadge(
-                label: modeLabel(job.algorithm),
-                tone: StatusTone.primary,
-                showDot: false,
-                mono: false,
+          ],
+        ),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            if (hasAnyResult && widget.onNavigateToSetup != null)
+              OutlinedButton.icon(
+                style: AppTheme.compactOutlinedButtonStyle,
+                onPressed: widget.onNavigateToSetup,
+                icon: const Icon(Icons.arrow_back, size: 16),
+                label: const Text('Back to Problem Setup'),
               ),
-              StatusBadge(
-                label: jobStatusBadgeMeta(job.status).label,
-                tone: jobStatusBadgeMeta(job.status).tone,
+            if (job != null && widget.onOpenHistory != null)
+              OutlinedButton.icon(
+                style: AppTheme.compactOutlinedButtonStyle,
+                onPressed: widget.onOpenHistory,
+                icon: const Icon(Icons.history, size: 16),
+                label: const Text('Job History'),
               ),
-              if (widget.onOpenHistory != null)
-                OutlinedButton.icon(
-                  onPressed: widget.onOpenHistory,
-                  icon: const Icon(Icons.history, size: 16),
-                  label: const Text('Job History'),
-                ),
-            ],
-          ),
+            if (hasAnyResult && widget.onNavigateToOptimize != null)
+              FilledButton.icon(
+                style: AppTheme.compactPrimaryButtonStyle,
+                onPressed: widget.onNavigateToOptimize,
+                icon: const Icon(Icons.refresh, size: 16),
+                label: const Text('Regenerate Timetable'),
+              ),
+          ],
+        ),
       ],
     );
   }
@@ -251,12 +261,9 @@ class _ResultsScreenState extends State<ResultsScreen>
           const SizedBox(height: 16),
         ],
         Container(
-          decoration: BoxDecoration(
-            color: AppColors.surface,
-            borderRadius: BorderRadius.circular(8),
-            border: Border.all(color: AppColors.border),
+          decoration: const BoxDecoration(
+            border: Border(bottom: BorderSide(color: AppColors.border)),
           ),
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
           child: LayoutBuilder(
             builder: (context, constraints) {
               final tabBar = TabBar(
@@ -264,6 +271,8 @@ class _ResultsScreenState extends State<ResultsScreen>
                 isScrollable: true,
                 tabAlignment: TabAlignment.start,
                 dividerColor: Colors.transparent,
+                padding: EdgeInsets.zero,
+                labelPadding: const EdgeInsets.only(right: 24),
                 tabs: const <Tab>[
                   Tab(text: 'Timetable'),
                   Tab(text: 'Constraint Analysis'),
@@ -273,28 +282,16 @@ class _ResultsScreenState extends State<ResultsScreen>
 
               final selector = showAlgorithmSelector
                   ? Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 6),
+                      padding: const EdgeInsets.only(bottom: 8),
                       child: hasBoth
-                          ? SegmentedButton<AlgorithmType>(
-                              showSelectedIcon: false,
-                              segments: const <ButtonSegment<AlgorithmType>>[
-                                ButtonSegment<AlgorithmType>(
-                                  value: AlgorithmType.ga,
-                                  label: Text('GA'),
-                                ),
-                                ButtonSegment<AlgorithmType>(
-                                  value: AlgorithmType.ma,
-                                  label: Text('MA'),
-                                ),
+                          ? StitchSegmentedToggle<AlgorithmType>(
+                              options: const [
+                                (value: AlgorithmType.ga, label: 'GA'),
+                                (value: AlgorithmType.ma, label: 'MA'),
                               ],
-                              selected: <AlgorithmType>{_selectedAlgorithm},
-                              onSelectionChanged: (selection) {
-                                if (selection.isNotEmpty) {
-                                  setState(
-                                    () => _selectedAlgorithm = selection.first,
-                                  );
-                                }
-                              },
+                              selected: _selectedAlgorithm,
+                              onSelected: (algo) =>
+                                  setState(() => _selectedAlgorithm = algo),
                             )
                           : StatusBadge(
                               label:
@@ -310,6 +307,7 @@ class _ResultsScreenState extends State<ResultsScreen>
               if (constraints.maxWidth >= 680) {
                 return Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
                     Flexible(child: tabBar),
                     if (selector != null) ...[
@@ -343,6 +341,65 @@ class _ResultsScreenState extends State<ResultsScreen>
           _ => ComparisonTab(job: job),
         },
       ],
+    );
+  }
+}
+
+class _FeasibilitySummaryPill extends StatelessWidget {
+  const _FeasibilitySummaryPill({required this.job, required this.result});
+
+  final Job job;
+  final AlgorithmResult result;
+
+  @override
+  Widget build(BuildContext context) {
+    final hard = result.fitness.hardViolations;
+    final soft = result.fitness.softPenalty;
+    final partial = isPartialSolution(job, result);
+    final feasible = result.feasible && hard == 0;
+
+    final StatusTone tone;
+    final IconData icon;
+    final String summary;
+    if (partial) {
+      tone = StatusTone.warning;
+      icon = Icons.timelapse_outlined;
+      summary = 'Partial Timetable · Fitness ($hard, $soft)';
+    } else if (feasible) {
+      tone = StatusTone.success;
+      icon = Icons.check_circle_outline;
+      summary =
+          'Feasible Timetable · Fitness ($hard, $soft) · 0 Hard Violations · $soft Soft Penalty';
+    } else {
+      tone = StatusTone.error;
+      icon = Icons.error_outline;
+      summary =
+          'Infeasible Timetable · Fitness ($hard, $soft) · $hard Hard Violations · $soft Soft Penalty';
+    }
+
+    final palette = statusToneColors(tone);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: BoxDecoration(
+        color: palette.background,
+        borderRadius: BorderRadius.circular(6),
+        border: Border.all(color: palette.border),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 15, color: palette.accent),
+          const SizedBox(width: 6),
+          Flexible(
+            child: Text(
+              summary,
+              style: Theme.of(context).textTheme.labelMedium
+                  ?.copyWith(color: palette.foreground),
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

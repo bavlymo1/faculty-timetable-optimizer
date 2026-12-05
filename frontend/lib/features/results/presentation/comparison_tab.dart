@@ -26,6 +26,7 @@ class _ComparisonTabState extends State<ComparisonTab> {
 
   @override
   Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
     final ga = widget.job.results.ga;
     final ma = widget.job.results.ma;
     final hasBoth = ga != null && ma != null;
@@ -34,6 +35,85 @@ class _ComparisonTabState extends State<ComparisonTab> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
+        Wrap(
+          spacing: 12,
+          runSpacing: 8,
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            Text(
+              'Equal-budget comparison under identical problem inputs',
+              style: textTheme.bodySmall,
+            ),
+            Wrap(
+              spacing: 8,
+              runSpacing: 6,
+              children: [
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppColors.primaryContainer,
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        width: 10,
+                        height: 10,
+                        decoration: BoxDecoration(
+                          color: AppColors.primary,
+                          borderRadius: BorderRadius.circular(2),
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      Text(
+                        'Genetic Algorithm (GA)',
+                        style: textTheme.labelMedium?.copyWith(
+                          color: AppColors.primary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppColors.accentContainer,
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        width: 10,
+                        height: 10,
+                        decoration: BoxDecoration(
+                          color: AppColors.accent,
+                          borderRadius: BorderRadius.circular(2),
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      Text(
+                        'Memetic Algorithm (MA)',
+                        style: textTheme.labelMedium?.copyWith(
+                          color: AppColors.onAccentContainer,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+        const SizedBox(height: 16),
         if (!hasBoth) ...[
           FeedbackBanner(
             tone: StatusTone.neutral,
@@ -46,27 +126,40 @@ class _ComparisonTabState extends State<ComparisonTab> {
         ],
         SectionCard(
           title: 'Algorithm Comparison',
-          subtitle: 'Side-by-side metrics with hard violations and soft penalties reported separately',
+          subtitle: 'Soft Penalty = (5 × Elective Overlaps) + (1 × Idle Gaps)',
           child: _MetricsComparisonTable(ga: ga, ma: ma),
         ),
         const SizedBox(height: 16),
-        SectionCard(
-          title: 'Convergence Comparison',
-          subtitle: 'Best-so-far hard violations and soft penalty trajectories for GA and MA',
-          trailing: _AxisToggle(
-            selected: _xAxis,
-            onChanged: (axis) => setState(() => _xAxis = axis),
-          ),
-          child: ConvergenceChart(ga: ga, ma: ma, xAxis: _xAxis),
+        Wrap(
+          spacing: 12,
+          runSpacing: 8,
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text('Convergence Comparison', style: textTheme.titleSmall),
+                Text(
+                  'Best-so-far hard violations and soft penalty trajectories for GA and MA',
+                  style: textTheme.bodySmall,
+                ),
+              ],
+            ),
+            _AxisToggle(
+              selected: _xAxis,
+              onChanged: (axis) => setState(() => _xAxis = axis),
+            ),
+          ],
         ),
+        const SizedBox(height: 12),
+        ConvergenceChart(ga: ga, ma: ma, xAxis: _xAxis),
         if (hasBoth) ...[
           const SizedBox(height: 16),
-          SectionCard(
-            title: 'Execution Time & Soft Penalty',
-            subtitle: 'Direct bar comparison across both completed algorithms',
-            trailing: const _ChartLegend(),
-            child: _ComparisonBarCharts(ga: ga, ma: ma),
-          ),
+          Text('Execution Time & Soft Penalty', style: textTheme.titleSmall),
+          const SizedBox(height: 12),
+          _ComparisonBarCharts(ga: ga, ma: ma),
         ],
       ],
     );
@@ -81,24 +174,13 @@ class _AxisToggle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SegmentedButton<ConvergenceXAxis>(
-      showSelectedIcon: false,
-      segments: const <ButtonSegment<ConvergenceXAxis>>[
-        ButtonSegment<ConvergenceXAxis>(
-          value: ConvergenceXAxis.evaluations,
-          label: Text('By Fitness Evaluations'),
-        ),
-        ButtonSegment<ConvergenceXAxis>(
-          value: ConvergenceXAxis.generations,
-          label: Text('By Generations'),
-        ),
+    return StitchSegmentedToggle<ConvergenceXAxis>(
+      options: const [
+        (value: ConvergenceXAxis.generations, label: 'By Generations'),
+        (value: ConvergenceXAxis.evaluations, label: 'By Fitness Evaluations'),
       ],
-      selected: <ConvergenceXAxis>{selected},
-      onSelectionChanged: (selection) {
-        if (selection.isNotEmpty) {
-          onChanged(selection.first);
-        }
-      },
+      selected: selected,
+      onSelected: onChanged,
     );
   }
 }
@@ -112,9 +194,23 @@ class _MetricsComparisonTable extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
-    final headerStyle = textTheme.labelMedium?.copyWith(
-      fontWeight: FontWeight.w600,
-    );
+    final headerStyle = textTheme.labelMedium;
+    final gaBetterSoft =
+        ga != null &&
+        ma != null &&
+        ga!.fitness.softPenalty < ma!.fitness.softPenalty;
+    final maBetterSoft =
+        ga != null &&
+        ma != null &&
+        ma!.fitness.softPenalty < ga!.fitness.softPenalty;
+    final gaFaster =
+        ga != null &&
+        ma != null &&
+        ga!.metrics.elapsedMs < ma!.metrics.elapsedMs;
+    final maFaster =
+        ga != null &&
+        ma != null &&
+        ma!.metrics.elapsedMs < ga!.metrics.elapsedMs;
 
     final rows =
         <
@@ -125,6 +221,8 @@ class _MetricsComparisonTable extends StatelessWidget {
             bool mono,
             StatusTone? gaTone,
             StatusTone? maTone,
+            Color? gaColor,
+            Color? maColor,
           })
         >[
           (
@@ -134,6 +232,8 @@ class _MetricsComparisonTable extends StatelessWidget {
             mono: false,
             gaTone: _feasibilityTone(ga),
             maTone: _feasibilityTone(ma),
+            gaColor: null,
+            maColor: null,
           ),
           (
             metric: 'Hard violations',
@@ -146,6 +246,8 @@ class _MetricsComparisonTable extends StatelessWidget {
             mono: true,
             gaTone: null,
             maTone: null,
+            gaColor: null,
+            maColor: null,
           ),
           (
             metric: 'Soft penalty',
@@ -158,6 +260,8 @@ class _MetricsComparisonTable extends StatelessWidget {
             mono: true,
             gaTone: null,
             maTone: null,
+            gaColor: gaBetterSoft ? AppColors.primary : null,
+            maColor: maBetterSoft ? AppColors.accent : null,
           ),
           (
             metric: 'Fitness (H, S)',
@@ -170,6 +274,8 @@ class _MetricsComparisonTable extends StatelessWidget {
             mono: true,
             gaTone: null,
             maTone: null,
+            gaColor: gaBetterSoft ? AppColors.primary : null,
+            maColor: maBetterSoft ? AppColors.accent : null,
           ),
           (
             metric: 'Execution time',
@@ -182,6 +288,8 @@ class _MetricsComparisonTable extends StatelessWidget {
             mono: true,
             gaTone: null,
             maTone: null,
+            gaColor: gaFaster ? AppColors.primary : null,
+            maColor: maFaster ? AppColors.accent : null,
           ),
           (
             metric: 'Generations',
@@ -194,6 +302,8 @@ class _MetricsComparisonTable extends StatelessWidget {
             mono: true,
             gaTone: null,
             maTone: null,
+            gaColor: null,
+            maColor: null,
           ),
           (
             metric: 'Fitness evaluations',
@@ -206,6 +316,8 @@ class _MetricsComparisonTable extends StatelessWidget {
             mono: true,
             gaTone: null,
             maTone: null,
+            gaColor: null,
+            maColor: null,
           ),
           (
             metric: 'Seed',
@@ -214,6 +326,8 @@ class _MetricsComparisonTable extends StatelessWidget {
             mono: true,
             gaTone: null,
             maTone: null,
+            gaColor: null,
+            maColor: null,
           ),
           (
             metric: 'Stop reason',
@@ -226,90 +340,90 @@ class _MetricsComparisonTable extends StatelessWidget {
             mono: false,
             gaTone: null,
             maTone: null,
+            gaColor: null,
+            maColor: null,
           ),
         ];
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        return SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: ConstrainedBox(
-            constraints: BoxConstraints(
-              minWidth: constraints.hasBoundedWidth
-                  ? constraints.maxWidth
-                  : 640,
-            ),
-            child: DataTable(
-              headingRowColor: WidgetStateProperty.all(
-                AppColors.surfaceVariant,
+        return Container(
+          decoration: BoxDecoration(
+            border: Border.all(color: AppColors.border),
+            borderRadius: BorderRadius.circular(6),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                minWidth: constraints.hasBoundedWidth
+                    ? constraints.maxWidth
+                    : 640,
               ),
-              columnSpacing: 28,
-              horizontalMargin: 16,
-              border: TableBorder.all(
-                color: AppColors.border,
-                borderRadius: BorderRadius.circular(6),
+              child: DataTable(
+                headingRowColor: WidgetStateProperty.all(
+                  AppColors.surfaceVariant,
+                ),
+                headingRowHeight: 38,
+                dataRowMinHeight: 42,
+                dataRowMaxHeight: 46,
+                columnSpacing: 28,
+                horizontalMargin: 14,
+                border: const TableBorder(
+                  horizontalInside: BorderSide(color: AppColors.border),
+                ),
+                columns: [
+                  DataColumn(label: Text('Metric', style: headerStyle)),
+                  DataColumn(
+                    numeric: true,
+                    label: Text(
+                      'GA',
+                      style: headerStyle?.copyWith(color: AppColors.primary),
+                    ),
+                  ),
+                  DataColumn(
+                    numeric: true,
+                    label: Text(
+                      'MA',
+                      style: headerStyle?.copyWith(color: AppColors.accent),
+                    ),
+                  ),
+                ],
+                rows: [
+                  for (final row in rows)
+                    DataRow(
+                      cells: [
+                        DataCell(
+                          Text(
+                            row.metric,
+                            style: textTheme.bodySmall?.copyWith(
+                              color: AppColors.onSurface,
+                            ),
+                          ),
+                        ),
+                        DataCell(
+                          _buildCellValue(
+                            context,
+                            value: row.gaValue,
+                            mono: row.mono,
+                            tone: row.gaTone,
+                            highlightColor: row.gaColor,
+                          ),
+                        ),
+                        DataCell(
+                          _buildCellValue(
+                            context,
+                            value: row.maValue,
+                            mono: row.mono,
+                            tone: row.maTone,
+                            highlightColor: row.maColor,
+                          ),
+                        ),
+                      ],
+                    ),
+                ],
               ),
-              columns: [
-                DataColumn(label: Text('Metric', style: headerStyle)),
-                DataColumn(
-                  label: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Container(
-                        width: 8,
-                        height: 8,
-                        decoration: const BoxDecoration(
-                          color: AppColors.primary,
-                          shape: BoxShape.circle,
-                        ),
-                      ),
-                      const SizedBox(width: 6),
-                      Text('GA', style: headerStyle),
-                    ],
-                  ),
-                ),
-                DataColumn(
-                  label: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Container(
-                        width: 8,
-                        height: 8,
-                        decoration: const BoxDecoration(
-                          color: AppColors.accent,
-                          shape: BoxShape.circle,
-                        ),
-                      ),
-                      const SizedBox(width: 6),
-                      Text('MA', style: headerStyle),
-                    ],
-                  ),
-                ),
-              ],
-              rows: [
-                for (final row in rows)
-                  DataRow(
-                    cells: [
-                      DataCell(Text(row.metric, style: textTheme.titleSmall)),
-                      DataCell(
-                        _buildCellValue(
-                          context,
-                          value: row.gaValue,
-                          mono: row.mono,
-                          tone: row.gaTone,
-                        ),
-                      ),
-                      DataCell(
-                        _buildCellValue(
-                          context,
-                          value: row.maValue,
-                          mono: row.mono,
-                          tone: row.maTone,
-                        ),
-                      ),
-                    ],
-                  ),
-              ],
             ),
           ),
         );
@@ -336,6 +450,7 @@ class _MetricsComparisonTable extends StatelessWidget {
     required String value,
     required bool mono,
     StatusTone? tone,
+    Color? highlightColor,
   }) {
     if (value == 'Not available') {
       return Text(
@@ -345,13 +460,19 @@ class _MetricsComparisonTable extends StatelessWidget {
       );
     }
     if (tone != null) {
-      return StatusBadge(label: value, tone: tone, mono: false);
+      return StatusBadge(label: value, tone: tone, showDot: false, mono: false);
     }
     return Text(
       value,
       style: mono
-          ? AppTheme.monoMedium
-          : Theme.of(context).textTheme.bodyMedium,
+          ? AppTheme.monoMedium.copyWith(
+              color: highlightColor ?? AppColors.onSurface,
+              fontWeight: highlightColor != null
+                  ? FontWeight.w600
+                  : FontWeight.w500,
+            )
+          : Theme.of(context).textTheme.bodySmall
+                ?.copyWith(color: highlightColor ?? AppColors.onSurface),
     );
   }
 }
@@ -401,50 +522,46 @@ class ConvergenceChart extends StatelessWidget {
       );
     }
 
+    final axisSubtitle = xAxis == ConvergenceXAxis.evaluations
+        ? 'Equal-budget evaluation history'
+        : 'Recorded generation history';
+
     final hardChart = _SingleConvergencePanel(
-      title: 'Hard Violations Convergence',
-      xAxisLabel: xAxis == ConvergenceXAxis.evaluations
-          ? 'Fitness Evaluations'
-          : 'Generations',
+      title: xAxis == ConvergenceXAxis.evaluations
+          ? 'Hard Violations vs Fitness Evaluations'
+          : 'Hard Violations over Generations',
+      xAxisLabel: axisSubtitle,
       gaSpots: _spotsFor(ga?.history, hardMetric: true),
       maSpots: _spotsFor(ma?.history, hardMetric: true),
     );
 
     final softChart = _SingleConvergencePanel(
-      title: 'Soft Penalty Convergence',
-      xAxisLabel: xAxis == ConvergenceXAxis.evaluations
-          ? 'Fitness Evaluations'
-          : 'Generations',
+      title: xAxis == ConvergenceXAxis.evaluations
+          ? 'Soft Penalty vs Fitness Evaluations'
+          : 'Soft Penalty over Generations',
+      xAxisLabel: axisSubtitle,
       gaSpots: _spotsFor(ga?.history, hardMetric: false),
       maSpots: _spotsFor(ma?.history, hardMetric: false),
     );
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        const _ChartLegend(),
-        const SizedBox(height: 12),
-        LayoutBuilder(
-          builder: (context, constraints) {
-            if (constraints.maxWidth >= 860) {
-              return Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(child: hardChart),
-                  const SizedBox(width: 16),
-                  Expanded(child: softChart),
-                ],
-              );
-            }
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              mainAxisSize: MainAxisSize.min,
-              children: [hardChart, const SizedBox(height: 16), softChart],
-            );
-          },
-        ),
-      ],
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (constraints.maxWidth >= 860) {
+          return Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(child: hardChart),
+              const SizedBox(width: 24),
+              Expanded(child: softChart),
+            ],
+          );
+        }
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          children: [hardChart, const SizedBox(height: 16), softChart],
+        );
+      },
     );
   }
 }
@@ -464,7 +581,6 @@ class _SingleConvergencePanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
     final allSpots = <FlSpot>[...gaSpots, ...maSpots];
 
     var minX = allSpots.first.x;
@@ -482,120 +598,124 @@ class _SingleConvergencePanel extends StatelessWidget {
     final xInterval = xSpan <= 0 ? 1.0 : math.max(1.0, xSpan / 4);
     final yInterval = math.max(0.5, safeMaxY / 4);
 
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: AppColors.background,
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: AppColors.border),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(title, style: textTheme.titleSmall),
-          const SizedBox(height: 2),
-          Text(xAxisLabel, style: textTheme.labelSmall),
-          const SizedBox(height: 12),
-          SizedBox(
-            height: 220,
-            child: LineChart(
-              LineChartData(
-                minX: minX,
-                maxX: safeMaxX,
-                minY: 0,
-                maxY: safeMaxY,
-                clipData: const FlClipData.all(),
-                gridData: FlGridData(
-                  show: true,
-                  horizontalInterval: yInterval,
-                  verticalInterval: xInterval,
-                  getDrawingHorizontalLine: (_) =>
-                      const FlLine(color: AppColors.border, strokeWidth: 1),
-                  getDrawingVerticalLine: (_) =>
-                      const FlLine(color: AppColors.border, strokeWidth: 1),
-                ),
-                borderData: FlBorderData(
-                  show: true,
-                  border: Border.all(color: AppColors.border),
-                ),
-                titlesData: FlTitlesData(
-                  topTitles: const AxisTitles(
-                    sideTitles: SideTitles(showTitles: false),
-                  ),
-                  rightTitles: const AxisTitles(
-                    sideTitles: SideTitles(showTitles: false),
-                  ),
-                  leftTitles: AxisTitles(
-                    sideTitles: SideTitles(
-                      showTitles: true,
-                      reservedSize: 40,
-                      interval: yInterval,
-                      getTitlesWidget: (value, meta) => SideTitleWidget(
-                        meta: meta,
-                        child: Text(
-                          value.toStringAsFixed(
-                            value == value.roundToDouble() ? 0 : 1,
-                          ),
-                          style: AppTheme.monoSmall.copyWith(fontSize: 10),
-                        ),
-                      ),
-                    ),
-                  ),
-                  bottomTitles: AxisTitles(
-                    sideTitles: SideTitles(
-                      showTitles: true,
-                      reservedSize: 26,
-                      interval: xInterval,
-                      getTitlesWidget: (value, meta) => SideTitleWidget(
-                        meta: meta,
-                        child: Text(
-                          value.round().toString(),
-                          style: AppTheme.monoSmall.copyWith(fontSize: 10),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-                lineTouchData: LineTouchData(
-                  enabled: true,
-                  touchTooltipData: LineTouchTooltipData(
-                    getTooltipColor: (_) => AppColors.surface,
-                    getTooltipItems: (touchedSpots) {
-                      return touchedSpots.map((spot) {
-                        final label = spot.barIndex == 0 && gaSpots.isNotEmpty
-                            ? 'GA'
-                            : 'MA';
-                        return LineTooltipItem(
-                          '$label: ${spot.y.toStringAsFixed(0)}',
-                          AppTheme.monoSmall,
-                        );
-                      }).toList();
-                    },
-                  ),
-                ),
-                lineBarsData: [
-                  if (gaSpots.isNotEmpty)
-                    LineChartBarData(
-                      spots: gaSpots,
-                      color: AppColors.primary,
-                      barWidth: 2.5,
-                      isCurved: false,
-                      dotData: FlDotData(show: gaSpots.length <= 20),
-                    ),
-                  if (maSpots.isNotEmpty)
-                    LineChartBarData(
-                      spots: maSpots,
-                      color: AppColors.accent,
-                      barWidth: 2.5,
-                      isCurved: false,
-                      dotData: FlDotData(show: maSpots.length <= 20),
-                    ),
-                ],
+    return SectionCard(
+      title: title,
+      subtitle: xAxisLabel,
+      trailing: const _ChartLegend(),
+      headerSpacing: 12,
+      child: Container(
+        height: 192,
+        padding: const EdgeInsets.all(8),
+        decoration: BoxDecoration(
+          color: AppColors.background,
+          borderRadius: BorderRadius.circular(6),
+          border: Border.all(color: AppColors.border),
+        ),
+        child: LineChart(
+          LineChartData(
+            minX: minX,
+            maxX: safeMaxX,
+            minY: 0,
+            maxY: safeMaxY,
+            clipData: const FlClipData.all(),
+            gridData: FlGridData(
+              show: true,
+              drawVerticalLine: false,
+              horizontalInterval: yInterval,
+              getDrawingHorizontalLine: (_) => const FlLine(
+                color: AppColors.border,
+                strokeWidth: 1,
+                dashArray: <int>[3, 3],
               ),
             ),
+            borderData: FlBorderData(
+              show: true,
+              border: const Border(
+                left: BorderSide(color: AppColors.outline),
+                bottom: BorderSide(color: AppColors.outline),
+              ),
+            ),
+            titlesData: FlTitlesData(
+              topTitles: const AxisTitles(
+                sideTitles: SideTitles(showTitles: false),
+              ),
+              rightTitles: const AxisTitles(
+                sideTitles: SideTitles(showTitles: false),
+              ),
+              leftTitles: AxisTitles(
+                sideTitles: SideTitles(
+                  showTitles: true,
+                  reservedSize: 36,
+                  interval: yInterval,
+                  getTitlesWidget: (value, meta) => SideTitleWidget(
+                    meta: meta,
+                    child: Text(
+                      value.toStringAsFixed(
+                        value == value.roundToDouble() ? 0 : 1,
+                      ),
+                      style: AppTheme.monoSmall.copyWith(
+                        fontSize: 10,
+                        color: AppColors.muted,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              bottomTitles: AxisTitles(
+                sideTitles: SideTitles(
+                  showTitles: true,
+                  reservedSize: 22,
+                  interval: xInterval,
+                  getTitlesWidget: (value, meta) => SideTitleWidget(
+                    meta: meta,
+                    child: Text(
+                      value.round().toString(),
+                      style: AppTheme.monoSmall.copyWith(
+                        fontSize: 10,
+                        color: AppColors.muted,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            lineTouchData: LineTouchData(
+              enabled: true,
+              touchTooltipData: LineTouchTooltipData(
+                getTooltipColor: (_) => AppColors.surface,
+                getTooltipItems: (touchedSpots) {
+                  return touchedSpots.map((spot) {
+                    final label = spot.barIndex == 0 && gaSpots.isNotEmpty
+                        ? 'GA'
+                        : 'MA';
+                    return LineTooltipItem(
+                      '$label: ${spot.y.toStringAsFixed(0)}',
+                      AppTheme.monoSmall,
+                    );
+                  }).toList();
+                },
+              ),
+            ),
+            lineBarsData: [
+              if (gaSpots.isNotEmpty)
+                LineChartBarData(
+                  spots: gaSpots,
+                  color: AppColors.primary,
+                  barWidth: 2,
+                  isCurved: false,
+                  dotData: FlDotData(show: gaSpots.length <= 20),
+                ),
+              if (maSpots.isNotEmpty)
+                LineChartBarData(
+                  spots: maSpots,
+                  color: AppColors.accent,
+                  barWidth: 2,
+                  isCurved: false,
+                  dotData: FlDotData(show: maSpots.length <= 20),
+                ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }
@@ -610,17 +730,17 @@ class _ComparisonBarCharts extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final elapsedChart = _SingleBarPanel(
-      title: 'Execution Time (ms)',
+      title: 'Execution Time Comparison (ms)',
       gaValue: ga.metrics.elapsedMs.toDouble(),
       maValue: ma.metrics.elapsedMs.toDouble(),
       unitSuffix: 'ms',
     );
 
     final softPenaltyChart = _SingleBarPanel(
-      title: 'Soft Penalty',
+      title: 'Final Solution Quality (Lower Penalty is Better)',
       gaValue: ga.fitness.softPenalty.toDouble(),
       maValue: ma.fitness.softPenalty.toDouble(),
-      unitSuffix: '',
+      unitSuffix: 'penalty',
     );
 
     return LayoutBuilder(
@@ -630,7 +750,7 @@ class _ComparisonBarCharts extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Expanded(child: elapsedChart),
-              const SizedBox(width: 16),
+              const SizedBox(width: 24),
               Expanded(child: softPenaltyChart),
             ],
           );
@@ -664,91 +784,57 @@ class _SingleBarPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
     final maxVal = math.max(gaValue, maValue);
-    final safeMaxY = math.max(1.0, maxVal * 1.2);
-    final interval = math.max(0.5, safeMaxY / 4);
+    final safeMaxY = math.max(1.0, maxVal * 1.15);
+    final gaLabel =
+        '${gaValue.round()}${unitSuffix.isEmpty ? '' : ' $unitSuffix'}';
+    final maLabel =
+        '${maValue.round()}${unitSuffix.isEmpty ? '' : ' $unitSuffix'}';
 
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: AppColors.background,
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: AppColors.border),
-      ),
+    return SectionCard(
+      title: title,
+      headerSpacing: 12,
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: [
           Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Expanded(
-                child: Text(
-                  title,
-                  style: Theme.of(context).textTheme.titleSmall,
-                ),
-              ),
-              Text(
-                'GA ${gaValue.round()}${unitSuffix.isEmpty ? '' : ' $unitSuffix'} · MA ${maValue.round()}${unitSuffix.isEmpty ? '' : ' $unitSuffix'}',
-                style: AppTheme.monoSmall.copyWith(
-                  color: AppColors.onSurfaceVariant,
-                ),
-              ),
+              Text('Genetic Algorithm (GA)', style: textTheme.labelMedium),
+              Text('GA: $gaLabel', style: AppTheme.monoSmall),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text('Memetic Algorithm (MA)', style: textTheme.labelMedium),
+              Text('MA: $maLabel', style: AppTheme.monoSmall),
             ],
           ),
           const SizedBox(height: 12),
           SizedBox(
-            height: 180,
+            height: 76,
             child: BarChart(
               BarChartData(
+                rotationQuarterTurns: 1,
                 minY: 0,
                 maxY: safeMaxY,
-                alignment: BarChartAlignment.spaceEvenly,
-                gridData: FlGridData(
-                  show: true,
-                  drawVerticalLine: false,
-                  horizontalInterval: interval,
-                  getDrawingHorizontalLine: (_) =>
-                      const FlLine(color: AppColors.border, strokeWidth: 1),
-                ),
-                borderData: FlBorderData(
-                  show: true,
-                  border: Border.all(color: AppColors.border),
-                ),
-                titlesData: FlTitlesData(
-                  topTitles: const AxisTitles(
-                    sideTitles: SideTitles(showTitles: false),
-                  ),
-                  rightTitles: const AxisTitles(
-                    sideTitles: SideTitles(showTitles: false),
-                  ),
-                  leftTitles: AxisTitles(
-                    sideTitles: SideTitles(
-                      showTitles: true,
-                      reservedSize: 44,
-                      interval: interval,
-                      getTitlesWidget: (value, meta) => SideTitleWidget(
-                        meta: meta,
-                        child: Text(
-                          value.toStringAsFixed(
-                            value == value.roundToDouble() ? 0 : 1,
-                          ),
-                          style: AppTheme.monoSmall.copyWith(fontSize: 10),
-                        ),
-                      ),
-                    ),
-                  ),
-                  bottomTitles: AxisTitles(
-                    sideTitles: SideTitles(
-                      showTitles: true,
-                      reservedSize: 26,
-                      getTitlesWidget: (value, meta) {
-                        final label = value.toInt() == 0 ? 'GA' : 'MA';
-                        return SideTitleWidget(
-                          meta: meta,
-                          child: Text(label, style: AppTheme.monoSmall),
-                        );
-                      },
-                    ),
+                alignment: BarChartAlignment.spaceBetween,
+                gridData: const FlGridData(show: false),
+                borderData: FlBorderData(show: false),
+                titlesData: const FlTitlesData(show: false),
+                barTouchData: BarTouchData(
+                  enabled: true,
+                  touchTooltipData: BarTouchTooltipData(
+                    getTooltipColor: (_) => AppColors.surface,
+                    getTooltipItem: (group, groupIndex, rod, rodIndex) {
+                      final algo = group.x == 0 ? 'GA' : 'MA';
+                      final val = group.x == 0 ? gaLabel : maLabel;
+                      return BarTooltipItem('$algo: $val', AppTheme.monoSmall);
+                    },
                   ),
                 ),
                 barGroups: [
@@ -758,9 +844,12 @@ class _SingleBarPanel extends StatelessWidget {
                       BarChartRodData(
                         toY: gaValue,
                         color: AppColors.primary,
-                        width: 28,
-                        borderRadius: const BorderRadius.vertical(
-                          top: Radius.circular(4),
+                        width: 24,
+                        borderRadius: BorderRadius.circular(6),
+                        backDrawRodData: BackgroundBarChartRodData(
+                          show: true,
+                          toY: safeMaxY,
+                          color: AppColors.surfaceVariant,
                         ),
                       ),
                     ],
@@ -771,9 +860,12 @@ class _SingleBarPanel extends StatelessWidget {
                       BarChartRodData(
                         toY: maValue,
                         color: AppColors.accent,
-                        width: 28,
-                        borderRadius: const BorderRadius.vertical(
-                          top: Radius.circular(4),
+                        width: 24,
+                        borderRadius: BorderRadius.circular(6),
+                        backDrawRodData: BackgroundBarChartRodData(
+                          show: true,
+                          toY: safeMaxY,
+                          color: AppColors.surfaceVariant,
                         ),
                       ),
                     ],
@@ -793,38 +885,45 @@ class _ChartLegend extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Wrap(
-      spacing: 16,
-      runSpacing: 6,
+    final textTheme = Theme.of(context).textTheme;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
       children: [
-        _LegendItem(color: AppColors.primary, label: 'GA'),
-        _LegendItem(color: AppColors.accent, label: 'MA'),
+        _LegendLineItem(
+          color: AppColors.primary,
+          label: 'GA',
+          style: textTheme.labelSmall,
+        ),
+        const SizedBox(width: 12),
+        _LegendLineItem(
+          color: AppColors.accent,
+          label: 'MA',
+          style: textTheme.labelSmall,
+        ),
       ],
     );
   }
 }
 
-class _LegendItem extends StatelessWidget {
-  const _LegendItem({required this.color, required this.label});
+class _LegendLineItem extends StatelessWidget {
+  const _LegendLineItem({
+    required this.color,
+    required this.label,
+    required this.style,
+  });
 
   final Color color;
   final String label;
+  final TextStyle? style;
 
   @override
   Widget build(BuildContext context) {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Container(
-          width: 10,
-          height: 10,
-          decoration: BoxDecoration(
-            color: color,
-            borderRadius: BorderRadius.circular(2),
-          ),
-        ),
-        const SizedBox(width: 6),
-        Text(label, style: AppTheme.monoSmall),
+        Container(width: 12, height: 2, color: color),
+        const SizedBox(width: 4),
+        Text(label, style: style?.copyWith(color: color)),
       ],
     );
   }
