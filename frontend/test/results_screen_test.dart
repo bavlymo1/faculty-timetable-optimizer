@@ -563,7 +563,7 @@ void main() {
 
         expect(find.byType(ConvergenceChart), findsOneWidget);
         expect(find.byType(LineChart), findsNWidgets(2));
-        expect(find.byType(BarChart), findsNWidgets(2));
+        expect(find.byType(BarChart), findsNWidgets(3));
 
         // Toggle x-axis cleanly on 1-point history
         await tester.tap(find.text('By Generations'));
@@ -690,7 +690,7 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.byType(LineChart), findsNWidgets(2));
-        expect(find.byType(BarChart), findsNWidgets(2));
+        expect(find.byType(BarChart), findsNWidgets(3));
         expect(find.text('(0, 7)'), findsOneWidget);
         expect(find.text('(0, 3)'), findsOneWidget);
         expect(find.text('310 ms'), findsOneWidget);
@@ -968,5 +968,111 @@ void main() {
         },
       );
     }
+
+    testWidgets(
+      'highlights lexicographic winner and renders separate hard/soft bar charts even when infeasible has lower soft penalty',
+      (WidgetTester tester) async {
+        final job = _buildCustomJob(
+          ga: const AlgorithmResult(
+            algorithm: AlgorithmType.ga,
+            feasible: false,
+            fitness: Fitness(hardViolations: 1, softPenalty: 0),
+            constraintBreakdown: Breakdown(
+              lecturerConflicts: 1,
+              roomConflicts: 0,
+              groupConflicts: 0,
+              electiveOverlaps: 0,
+              studentGaps: 0,
+            ),
+            assignments: <Assignment>[],
+            metrics: Metrics(
+              elapsedMs: 120,
+              generations: 25,
+              fitnessEvaluations: 2000,
+              seed: 42,
+              stopReason: StopReason.evaluationBudget,
+            ),
+            history: <HistoryPoint>[
+              HistoryPoint(
+                generation: 25,
+                fitnessEvaluations: 2000,
+                fitness: Fitness(hardViolations: 1, softPenalty: 0),
+                elapsedMs: 120,
+              ),
+            ],
+            constraintDetails: <ConstraintDetail>[],
+          ),
+          ma: const AlgorithmResult(
+            algorithm: AlgorithmType.ma,
+            feasible: true,
+            fitness: Fitness(hardViolations: 0, softPenalty: 120),
+            constraintBreakdown: Breakdown(
+              lecturerConflicts: 0,
+              roomConflicts: 0,
+              groupConflicts: 0,
+              electiveOverlaps: 0,
+              studentGaps: 120,
+            ),
+            assignments: <Assignment>[],
+            metrics: Metrics(
+              elapsedMs: 180,
+              generations: 20,
+              fitnessEvaluations: 2000,
+              seed: 42,
+              stopReason: StopReason.maxGenerations,
+            ),
+            history: <HistoryPoint>[
+              HistoryPoint(
+                generation: 20,
+                fitnessEvaluations: 2000,
+                fitness: Fitness(hardViolations: 0, softPenalty: 120),
+                elapsedMs: 180,
+              ),
+            ],
+            constraintDetails: <ConstraintDetail>[],
+          ),
+        );
+
+        await _pumpResultsScreen(tester, job: job);
+        await tester.tap(find.text('Comparison'));
+        await tester.pumpAndSettle();
+
+        final tableFinder = find.byType(DataTable);
+        final gaFitnessText = tester.widget<Text>(
+          find.descendant(of: tableFinder, matching: find.text('(1, 0)')),
+        );
+        final maFitnessText = tester.widget<Text>(
+          find.descendant(of: tableFinder, matching: find.text('(0, 120)')),
+        );
+        expect(gaFitnessText.style?.color, equals(AppColors.onSurface));
+        expect(maFitnessText.style?.color, equals(AppColors.accent));
+
+        final gaSoftText = tester.widget<Text>(
+          find.descendant(of: tableFinder, matching: find.text('0')).last,
+        );
+        final maSoftText = tester.widget<Text>(
+          find.descendant(of: tableFinder, matching: find.text('120')),
+        );
+        expect(gaSoftText.style?.color, equals(AppColors.onSurface));
+        expect(maSoftText.style?.color, equals(AppColors.onSurface));
+
+        expect(find.byType(BarChart), findsNWidgets(3));
+        expect(
+          find.text('Final Hard Violations (Primary Objective)'),
+          findsOneWidget,
+        );
+        expect(
+          find.text('Final Soft Penalty (Tie-Breaker Objective)'),
+          findsOneWidget,
+        );
+        expect(find.text('Execution Time Comparison (ms)'), findsOneWidget);
+        expect(find.text('GA: 1 violations'), findsOneWidget);
+        expect(find.text('MA: 0 violations'), findsOneWidget);
+        expect(find.text('GA: 0 penalty'), findsOneWidget);
+        expect(find.text('MA: 120 penalty'), findsOneWidget);
+        expect(find.textContaining('Total Penalty'), findsNothing);
+        expect(find.textContaining('100×Hard'), findsNothing);
+      },
+    );
   });
 }

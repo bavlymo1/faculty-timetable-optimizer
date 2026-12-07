@@ -158,7 +158,12 @@ class _ComparisonTabState extends State<ComparisonTab> {
         ConvergenceChart(ga: ga, ma: ma, xAxis: _xAxis),
         if (hasBoth) ...[
           const SizedBox(height: 16),
-          Text('Execution Time & Soft Penalty', style: textTheme.titleSmall),
+          Text('Execution Time & Solution Quality', style: textTheme.titleSmall),
+          const SizedBox(height: 2),
+          Text(
+            'Evaluated lexicographically by (Hard Violations, Soft Penalty): lower hard violations always take precedence; soft penalty breaks ties only when hard violations are equal.',
+            style: textTheme.bodySmall,
+          ),
           const SizedBox(height: 12),
           _ComparisonBarCharts(ga: ga, ma: ma),
         ],
@@ -186,6 +191,12 @@ class _AxisToggle extends StatelessWidget {
   }
 }
 
+int _compareFitness(Fitness a, Fitness b) {
+  final hardCmp = a.hardViolations.compareTo(b.hardViolations);
+  if (hardCmp != 0) return hardCmp;
+  return a.softPenalty.compareTo(b.softPenalty);
+}
+
 class _MetricsComparisonTable extends StatelessWidget {
   const _MetricsComparisonTable({required this.ga, required this.ma});
 
@@ -196,14 +207,25 @@ class _MetricsComparisonTable extends StatelessWidget {
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     final headerStyle = textTheme.labelMedium;
+    final fitnessCmp = (ga != null && ma != null)
+        ? _compareFitness(ga!.fitness, ma!.fitness)
+        : 0;
+    final gaBetterHard =
+        ga != null &&
+        ma != null &&
+        ga!.fitness.hardViolations < ma!.fitness.hardViolations;
+    final maBetterHard =
+        ga != null &&
+        ma != null &&
+        ma!.fitness.hardViolations < ga!.fitness.hardViolations;
+    final sameHard =
+        ga != null &&
+        ma != null &&
+        ga!.fitness.hardViolations == ma!.fitness.hardViolations;
     final gaBetterSoft =
-        ga != null &&
-        ma != null &&
-        ga!.fitness.softPenalty < ma!.fitness.softPenalty;
+        sameHard && ga!.fitness.softPenalty < ma!.fitness.softPenalty;
     final maBetterSoft =
-        ga != null &&
-        ma != null &&
-        ma!.fitness.softPenalty < ga!.fitness.softPenalty;
+        sameHard && ma!.fitness.softPenalty < ga!.fitness.softPenalty;
     final gaFaster =
         ga != null &&
         ma != null &&
@@ -247,8 +269,8 @@ class _MetricsComparisonTable extends StatelessWidget {
             mono: true,
             gaTone: null,
             maTone: null,
-            gaColor: null,
-            maColor: null,
+            gaColor: gaBetterHard ? AppColors.primary : null,
+            maColor: maBetterHard ? AppColors.accent : null,
           ),
           (
             metric: 'Soft penalty',
@@ -275,8 +297,8 @@ class _MetricsComparisonTable extends StatelessWidget {
             mono: true,
             gaTone: null,
             maTone: null,
-            gaColor: gaBetterSoft ? AppColors.primary : null,
-            maColor: maBetterSoft ? AppColors.accent : null,
+            gaColor: fitnessCmp < 0 ? AppColors.primary : null,
+            maColor: fitnessCmp > 0 ? AppColors.accent : null,
           ),
           (
             metric: 'Execution time',
@@ -750,6 +772,18 @@ class _ComparisonBarCharts extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final hardChart = _SingleBarPanel(
+      title: 'Final Hard Violations (Primary Objective)',
+      gaValue: ga.fitness.hardViolations.toDouble(),
+      maValue: ma.fitness.hardViolations.toDouble(),
+      unitSuffix: 'violations',
+    );
+    final softChart = _SingleBarPanel(
+      title: 'Final Soft Penalty (Tie-Breaker Objective)',
+      gaValue: ga.fitness.softPenalty.toDouble(),
+      maValue: ma.fitness.softPenalty.toDouble(),
+      unitSuffix: 'penalty',
+    );
     final elapsedChart = _SingleBarPanel(
       title: 'Execution Time Comparison (ms)',
       gaValue: ga.metrics.elapsedMs.toDouble(),
@@ -757,22 +791,35 @@ class _ComparisonBarCharts extends StatelessWidget {
       unitSuffix: 'ms',
     );
 
-    final softPenaltyChart = _SingleBarPanel(
-      title: 'Final Solution Quality (Lower Penalty is Better)',
-      gaValue: ga.fitness.softPenalty.toDouble(),
-      maValue: ma.fitness.softPenalty.toDouble(),
-      unitSuffix: 'penalty',
-    );
-
     return LayoutBuilder(
       builder: (context, constraints) {
-        if (constraints.maxWidth >= 720) {
+        if (constraints.maxWidth >= 960) {
           return Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              Expanded(child: hardChart),
+              const SizedBox(width: 16),
+              Expanded(child: softChart),
+              const SizedBox(width: 16),
               Expanded(child: elapsedChart),
-              const SizedBox(width: 24),
-              Expanded(child: softPenaltyChart),
+            ],
+          );
+        }
+        if (constraints.maxWidth >= 640) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(child: hardChart),
+                  const SizedBox(width: 16),
+                  Expanded(child: softChart),
+                ],
+              ),
+              const SizedBox(height: 16),
+              elapsedChart,
             ],
           );
         }
@@ -780,9 +827,11 @@ class _ComparisonBarCharts extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           mainAxisSize: MainAxisSize.min,
           children: [
-            elapsedChart,
+            hardChart,
             const SizedBox(height: 16),
-            softPenaltyChart,
+            softChart,
+            const SizedBox(height: 16),
+            elapsedChart,
           ],
         );
       },

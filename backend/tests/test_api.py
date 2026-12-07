@@ -5,6 +5,8 @@ from __future__ import annotations
 import ast
 import copy
 import json
+import subprocess
+import sys
 import threading
 import time
 from datetime import datetime
@@ -14,7 +16,7 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 
-from app.api import get_job_manager, set_job_manager
+from app.api.routes import get_job_manager, set_job_manager, shutdown_job_manager
 from app.api.schemas import (
     ApiErrorDetailSchema,
     CancelResponseSchema,
@@ -25,10 +27,13 @@ from app.api.schemas import (
     OptimizeRequestSchema,
     ValidationResultSchema,
 )
-from app.core import OptimizationResult, StopReason
-from app.domain import FitnessEvaluator, TimetableChromosome, TimetableProblem
+from app.core.models import EvolutionConfig, OptimizationResult, StopReason
+from app.domain.chromosome import TimetableChromosome
+from app.domain.fitness import FitnessEvaluator
+from app.domain.problem import TimetableProblem
 from app.main import app
-from app.services import JobManager, RunConfig, RunnerService
+from app.services.job_manager import JobManager
+from app.services.storage import DB_PATH_ENV_VAR, JobStorage
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 SAMPLES_DIR = REPO_ROOT / "frontend" / "assets" / "samples"
@@ -133,6 +138,16 @@ def _assert_algorithm_result_contract(result: dict[str, Any], expected_algo: str
         }
         assert type(detail["count"]) is int and detail["count"] >= 1
         assert set(detail["session_ids"]).issubset(assignment_ids)
+
+
+@pytest.fixture(autouse=True)
+def _isolate_default_sqlite_db(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Keep tests isolated from backend/data/jobs.sqlite3 and close singletons cleanly."""
+    monkeypatch.setenv(DB_PATH_ENV_VAR, str(tmp_path / "default_test.sqlite3"))
+    yield
+    shutdown_job_manager(wait=True)
 
 
 @pytest.fixture()
@@ -288,6 +303,12 @@ def test_optimize_rejects_invalid_problem_or_config_with_422(
     assert r2.json()["code"] == "invalid_config"
     assert len(r2.json()["issues"]) >= 1
 
+    str_rate_req = copy.deepcopy(req)
+    str_rate_req["config"]["crossover_rate"] = "0.85"
+    r3 = api_client.post("/api/optimize", json=str_rate_req)
+    assert r3.status_code == 422
+    ApiErrorDetailSchema.model_validate(r3.json())
+
 
 def test_optimize_full_async_lifecycle_and_contract_parity(
     api_client: TestClient,
@@ -407,38 +428,36 @@ def test_jobs_listing_pagination_cancel_flow_404_and_409(
     # 2. Submit a compare job on a controlled runner so cancellation & 409 conflict are race-free
     started_event = threading.Event()
 
-    class _CooperativeCancelRunner(RunnerService):
-        def run_compare(
-            self,
-            problem: TimetableProblem,
-            config: RunConfig,
-            *,
-            should_cancel=None,
-            on_progress=None,
-            on_ga_complete=None,
-        ) -> tuple[OptimizationResult, OptimizationResult | None]:
-            started_event.set()
-            while should_cancel is not None and not should_cancel():
-                time.sleep(0.01)
-            chrom = TimetableChromosome([(0, 0, 0)] * problem.num_sessions)
-            ev = FitnessEvaluator(problem).evaluate(chrom, include_details=True)
-            ga_res = OptimizationResult(
-                algorithm="ga",
-                best_chromosome=chrom,
-                best_evaluation=ev,
-                assignments=tuple(chrom.decode(problem)),
-                history=(),
-                elapsed_ms=5,
-                generations=0,
-                fitness_evaluations=1,
-                seed=config.seed,
-                stop_reason=StopReason.CANCELLED,
-            )
-            if on_ga_complete is not None:
-                on_ga_complete(ga_res)
-            return ga_res, None
+    def _cooperative_cancel_compare(
+        problem: TimetableProblem,
+        config: EvolutionConfig,
+        *,
+        should_cancel=None,
+        on_progress=None,
+        on_ga_complete=None,
+    ) -> tuple[OptimizationResult, OptimizationResult | None]:
+        started_event.set()
+        while should_cancel is not None and not should_cancel():
+            time.sleep(0.01)
+        chrom = TimetableChromosome([(0, 0, 0)] * problem.num_sessions)
+        ev = FitnessEvaluator(problem).evaluate(chrom, include_details=True)
+        ga_res = OptimizationResult(
+            algorithm="ga",
+            best_chromosome=chrom,
+            best_evaluation=ev,
+            assignments=tuple(chrom.decode(problem)),
+            history=(),
+            elapsed_ms=5,
+            generations=0,
+            fitness_evaluations=1,
+            seed=config.seed,
+            stop_reason=StopReason.CANCELLED,
+        )
+        if on_ga_complete is not None:
+            on_ga_complete(ga_res)
+        return ga_res, None
 
-    cancel_manager = JobManager(runner=_CooperativeCancelRunner())
+    cancel_manager = JobManager(compare_runner=_cooperative_cancel_compare)
     prev_manager = get_job_manager()
     set_job_manager(cancel_manager)
     try:
@@ -531,3 +550,333 @@ def test_layered_architecture_import_isolation() -> None:
                 mod = node.module or ""
                 assert mod.split(".")[0] not in forbidden_services
                 assert not mod.startswith("app.api")
+
+
+def test_job_manager_snapshot_isolation() -> None:
+    """Mutating a returned Job snapshot must not corrupt stored state."""
+    req = _read_json(FIXTURES_DIR / "optimization_request.json")
+    manager = JobManager()
+    try:
+        accepted = manager.submit_optimize("ga", req["problem"], req["config"])
+        job_id = accepted["job_id"]
+        deadline = time.monotonic() + 5.0
+        while time.monotonic() < deadline:
+            snapshot = manager.get_job(job_id)
+            if snapshot["status"] in {"completed", "cancelled", "failed"}:
+                break
+            time.sleep(0.01)
+
+        first = manager.get_job(job_id)
+        original_history_len = len(first["progress"]["history"])
+        original_assignments_len = len(first["results"]["ga"]["assignments"])
+        original_courses_len = len(first["problem"]["courses"])
+
+        first["progress"]["history"].clear()
+        first["results"]["ga"]["assignments"].clear()
+        first["problem"]["courses"].clear()
+
+        second = manager.get_job(job_id)
+        assert len(second["progress"]["history"]) == original_history_len
+        assert len(second["results"]["ga"]["assignments"]) == original_assignments_len
+        assert len(second["problem"]["courses"]) == original_courses_len
+    finally:
+        manager.shutdown(wait=True)
+
+
+def test_fastapi_app_imports_without_matplotlib() -> None:
+    """FastAPI app startup succeeds when optional matplotlib dev dependency is unavailable."""
+    proc = subprocess.run(
+        [
+            sys.executable,
+            "-c",
+            "import sys; sys.modules['matplotlib'] = None; import app.main",
+        ],
+        cwd=REPO_ROOT / "backend",
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert proc.returncode == 0, proc.stderr
+
+
+def _wait_manager_terminal(
+    manager: JobManager, job_id: str, *, timeout_s: float = 5.0
+) -> dict[str, Any]:
+    deadline = time.monotonic() + timeout_s
+    while time.monotonic() < deadline:
+        snapshot = manager.get_job(job_id)
+        if snapshot["status"] in {"completed", "cancelled", "failed"}:
+            return snapshot
+        time.sleep(0.01)
+    raise AssertionError(f"Job {job_id} did not reach terminal status within {timeout_s}s.")
+
+
+def test_sqlite_persistence_completed_cancelled_and_pagination(tmp_path: Path) -> None:
+    """Completed and cancelled jobs survive restart with exact newest-first pagination."""
+    db_file = tmp_path / "persisted_jobs.sqlite3"
+    ga_req = _read_json(FIXTURES_DIR / "optimization_request.json")
+    cmp_req = _read_json(FIXTURES_DIR / "comparison_request.json")
+    started = threading.Event()
+
+    def _cancellable_compare(
+        problem: TimetableProblem,
+        config: EvolutionConfig,
+        *,
+        should_cancel=None,
+        on_progress=None,
+        on_ga_complete=None,
+    ) -> tuple[OptimizationResult, OptimizationResult | None]:
+        started.set()
+        while should_cancel is not None and not should_cancel():
+            time.sleep(0.01)
+        chrom = TimetableChromosome([(0, 0, 0)] * problem.num_sessions)
+        ev = FitnessEvaluator(problem).evaluate(chrom, include_details=True)
+        ga_res = OptimizationResult(
+            algorithm="ga",
+            best_chromosome=chrom,
+            best_evaluation=ev,
+            assignments=tuple(chrom.decode(problem)),
+            history=(),
+            elapsed_ms=4,
+            generations=0,
+            fitness_evaluations=1,
+            seed=config.seed,
+            stop_reason=StopReason.CANCELLED,
+        )
+        if on_ga_complete is not None:
+            on_ga_complete(ga_res)
+        return ga_res, None
+
+    m1 = JobManager(db_path=db_file, compare_runner=_cancellable_compare)
+    try:
+        j1 = m1.submit_optimize("ga", ga_req["problem"], ga_req["config"])["job_id"]
+        _wait_manager_terminal(m1, j1)
+
+        j2 = m1.submit_compare(cmp_req["problem"], cmp_req["config"])["job_id"]
+        assert started.wait(timeout=2.0)
+        cancel_resp, cancel_code = m1.cancel_job(j2)
+        assert cancel_code == 202
+        assert cancel_resp["status"] == "cancelling"
+        _wait_manager_terminal(m1, j2)
+
+        j3 = m1.submit_optimize("ma", ga_req["problem"], ga_req["config"])["job_id"]
+        _wait_manager_terminal(m1, j3)
+    finally:
+        m1.shutdown(wait=True)
+
+    m2 = JobManager(db_path=db_file)
+    try:
+        page1 = m2.list_jobs(limit=2, offset=0)
+        JobListSchema.model_validate(page1)
+        assert page1["total"] == 3
+        assert [item["job_id"] for item in page1["items"]] == [j3, j2]
+
+        page2 = m2.list_jobs(limit=2, offset=2)
+        JobListSchema.model_validate(page2)
+        assert page2["total"] == 3
+        assert [item["job_id"] for item in page2["items"]] == [j1]
+
+        restored_ga = m2.get_job(j1)
+        restored_cancel = m2.get_job(j2)
+        restored_ma = m2.get_job(j3)
+        for restored in (restored_ga, restored_cancel, restored_ma):
+            JobSchema.model_validate(restored)
+
+        assert restored_ga["status"] == "completed"
+        assert restored_ga["results"]["ga"] is not None
+        assert restored_ga["results"]["ma"] is None
+
+        assert restored_cancel["status"] == "cancelled"
+        assert restored_cancel["results"]["ga"] is not None
+        assert restored_cancel["results"]["ma"] is None
+
+        assert restored_ma["status"] == "completed"
+        assert restored_ma["results"]["ma"] is not None
+        assert restored_ma["results"]["ga"] is None
+
+        # Post-restart submission works normally
+        j4 = m2.submit_optimize("ga", ga_req["problem"], ga_req["config"])["job_id"]
+        final4 = _wait_manager_terminal(m2, j4)
+        assert final4["status"] == "completed"
+        assert m2.list_jobs(limit=10, offset=0)["total"] == 4
+    finally:
+        m2.shutdown(wait=True)
+
+
+def test_startup_reconciles_interrupted_jobs_and_preserves_terminal_jobs(
+    tmp_path: Path,
+) -> None:
+    """Startup reconciles queued/running/cancelling jobs to failed without altering terminal rows."""
+    db_file = tmp_path / "recovery.sqlite3"
+    req = _read_json(FIXTURES_DIR / "comparison_request.json")
+    completed_fixture = _read_json(FIXTURES_DIR / "comparison_result.json")
+    partial_ga = completed_fixture["results"]["ga"]
+
+    storage = JobStorage(db_file)
+    try:
+        storage.insert_job(
+            job_id="job_done_ok",
+            algorithm="compare",
+            status="completed",
+            created_at="2026-12-07T10:00:00Z",
+            started_at="2026-12-07T10:00:01Z",
+            finished_at="2026-12-07T10:00:02Z",
+            problem=req["problem"],
+            config=req["config"],
+            results=completed_fixture["results"],
+        )
+        storage.insert_job(
+            job_id="job_user_cancelled",
+            algorithm="ga",
+            status="cancelled",
+            created_at="2026-12-07T10:01:00Z",
+            started_at="2026-12-07T10:01:01Z",
+            finished_at="2026-12-07T10:01:02Z",
+            problem=req["problem"],
+            config=req["config"],
+            results={"ga": partial_ga, "ma": None},
+        )
+        storage.insert_job(
+            job_id="job_int_queued",
+            algorithm="ga",
+            status="queued",
+            created_at="2026-12-07T10:02:00Z",
+            problem=req["problem"],
+            config=req["config"],
+        )
+        storage.insert_job(
+            job_id="job_int_running",
+            algorithm="compare",
+            status="running",
+            created_at="2026-12-07T10:03:00Z",
+            started_at="2026-12-07T10:03:01Z",
+            problem=req["problem"],
+            config=req["config"],
+            results={"ga": partial_ga, "ma": None},
+        )
+        storage.insert_job(
+            job_id="job_int_cancelling",
+            algorithm="ma",
+            status="cancelling",
+            created_at="2026-12-07T10:04:00Z",
+            started_at="2026-12-07T10:04:01Z",
+            problem=req["problem"],
+            config=req["config"],
+        )
+    finally:
+        storage.close()
+
+    manager = JobManager(db_path=db_file)
+    try:
+        done = manager.get_job("job_done_ok")
+        assert done["status"] == "completed"
+        assert done["error"] is None
+
+        cancelled = manager.get_job("job_user_cancelled")
+        assert cancelled["status"] == "cancelled"
+        assert cancelled["error"] is None
+
+        for jid in ("job_int_queued", "job_int_running", "job_int_cancelling"):
+            reconciled = manager.get_job(jid)
+            JobSchema.model_validate(reconciled)
+            assert reconciled["status"] == "failed"
+            _assert_iso_utc(reconciled["finished_at"])
+            assert reconciled["error"]["code"] == "interrupted_by_restart"
+
+        # Pre-interruption GA results saved before restart remain accessible
+        assert manager.get_job("job_int_running")["results"]["ga"] is not None
+
+        # Active slot is clear so new jobs start cleanly after restart recovery
+        new_id = manager.submit_optimize("ga", req["problem"], req["config"])["job_id"]
+        assert _wait_manager_terminal(manager, new_id)["status"] == "completed"
+    finally:
+        manager.shutdown(wait=True)
+
+
+def test_app_shutdown_mid_run_reconciles_to_failed_on_restart(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """FastAPI lifespan shutdown leaves active job non-terminal so next boot reconciles it to failed."""
+    db_file = tmp_path / "lifespan_recovery.sqlite3"
+    monkeypatch.setenv(DB_PATH_ENV_VAR, str(db_file))
+    shutdown_job_manager(wait=True)
+
+    started = threading.Event()
+    req = _read_json(FIXTURES_DIR / "optimization_request.json")
+
+    def _blocking_runner(
+        algorithm: str,
+        problem: TimetableProblem,
+        config: EvolutionConfig,
+        *,
+        should_cancel=None,
+        on_progress=None,
+    ) -> OptimizationResult:
+        started.set()
+        while should_cancel is not None and not should_cancel():
+            time.sleep(0.01)
+        chrom = TimetableChromosome([(0, 0, 0)] * problem.num_sessions)
+        ev = FitnessEvaluator(problem).evaluate(chrom, include_details=True)
+        return OptimizationResult(
+            algorithm=algorithm,
+            best_chromosome=chrom,
+            best_evaluation=ev,
+            assignments=tuple(chrom.decode(problem)),
+            history=(),
+            elapsed_ms=5,
+            generations=0,
+            fitness_evaluations=1,
+            seed=config.seed,
+            stop_reason=StopReason.CANCELLED,
+        )
+
+    set_job_manager(JobManager(db_path=db_file, single_runner=_blocking_runner))
+    with TestClient(app) as client1:
+        accepted = client1.post("/api/optimize", json=req)
+        assert accepted.status_code == 202
+        interrupted_id = accepted.json()["job_id"]
+        assert started.wait(timeout=2.0)
+
+    # Boot fresh FastAPI app against the same SQLite database file
+    with TestClient(app) as client2:
+        resp = client2.get(f"/api/jobs/{interrupted_id}")
+        assert resp.status_code == 200
+        body = resp.json()
+        JobSchema.model_validate(body)
+        assert body["status"] == "failed"
+        assert body["error"]["code"] == "interrupted_by_restart"
+
+
+def test_lifecycle_write_policy_avoids_per_generation_db_writes(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Intermediate on_progress callbacks stay in memory rather than writing every generation."""
+    db_file = tmp_path / "write_policy.sqlite3"
+    req = _read_json(FIXTURES_DIR / "optimization_request.json")
+    large = _read_json(SAMPLES_DIR / "sample_large.json")
+    large["rooms"] = large["rooms"][:2]
+    req["problem"] = large
+    req["config"]["population_size"] = 8
+    req["config"]["max_generations"] = 15
+    req["config"]["evaluation_budget"] = 200
+
+    update_calls: list[dict[str, Any]] = []
+    orig_update = JobStorage.update_job
+
+    def _counting_update(self: JobStorage, job_id: str, **kwargs: Any) -> None:
+        update_calls.append({"job_id": job_id, **kwargs})
+        orig_update(self, job_id, **kwargs)
+
+    monkeypatch.setattr(JobStorage, "update_job", _counting_update)
+
+    manager = JobManager(db_path=db_file)
+    try:
+        job_id = manager.submit_optimize("ga", req["problem"], req["config"])["job_id"]
+        final_job = _wait_manager_terminal(manager, job_id)
+        assert final_job["status"] == "completed"
+        assert final_job["results"]["ga"]["metrics"]["generations"] == 15
+        # Expect only RUNNING transition + COMPLETED transition (2 SQLite update writes)
+        assert len(update_calls) == 2
+        assert [c["status"] for c in update_calls] == ["running", "completed"]
+    finally:
+        manager.shutdown(wait=True)

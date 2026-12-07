@@ -86,16 +86,6 @@ class ElectivePair:
     course_a: str
     course_b: str
 
-    def as_tuple(self) -> tuple[str, str]:
-        """Return ordered pair tuple."""
-        return (self.course_a, self.course_b)
-
-    def normalized(self) -> tuple[str, str]:
-        """Return canonical sorted pair tuple for unordered comparison."""
-        if self.course_a <= self.course_b:
-            return (self.course_a, self.course_b)
-        return (self.course_b, self.course_a)
-
     def to_list(self) -> list[str]:
         """Serialize to OpenAPI 2-element ElectivePair array."""
         return [self.course_a, self.course_b]
@@ -119,10 +109,6 @@ class WorkingSchedule:
     @property
     def slots_per_day(self) -> int:
         return len(self.slots)
-
-    @property
-    def total_weekly_slots(self) -> int:
-        return len(self.days) * len(self.slots)
 
     def to_dict(self) -> dict[str, list[str]]:
         """Serialize to OpenAPI WorkingSchedule schema."""

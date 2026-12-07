@@ -434,7 +434,11 @@ class _ComparePhaseStrip extends StatelessWidget {
   final JobStatus? effectiveStatus;
 
   ({String label, StatusTone tone}) _gaPhase() {
-    if (job?.results.ga != null) {
+    final gaResult = job?.results.ga;
+    if (gaResult != null) {
+      if (gaResult.metrics.stopReason == StopReason.cancelled) {
+        return (label: 'Cancelled', tone: StatusTone.warning);
+      }
       return (label: 'Completed', tone: StatusTone.success);
     }
     final activeAlgo = job?.progress?.algorithm;
@@ -463,6 +467,9 @@ class _ComparePhaseStrip extends StatelessWidget {
         return (label: 'Cancelled', tone: StatusTone.warning);
       }
       return (label: 'Completed', tone: StatusTone.success);
+    }
+    if (job?.results.ga?.metrics.stopReason == StopReason.cancelled) {
+      return (label: 'Not Started', tone: StatusTone.neutral);
     }
     final activeAlgo = job?.progress?.algorithm;
     if (effectiveStatus == JobStatus.cancelling &&

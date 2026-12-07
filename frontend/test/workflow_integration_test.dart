@@ -157,7 +157,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Algorithm Comparison'), findsOneWidget);
       expect(find.text('Convergence Comparison'), findsOneWidget);
-      expect(find.text('Execution Time & Soft Penalty'), findsOneWidget);
+      expect(find.text('Execution Time & Solution Quality'), findsOneWidget);
     },
   );
 

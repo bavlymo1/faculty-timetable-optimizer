@@ -70,10 +70,6 @@ class TimetableProblem:
 
         self.courses_by_id: dict[str, Course] = {c.id: c for c in self.courses}
         self.lecturers_by_id: dict[str, Lecturer] = {l.id: l for l in self.lecturers}
-        self.rooms_by_id: dict[str, Classroom] = {r.id: r for r in self.rooms}
-        self.groups_by_id: dict[str, StudentGroup] = {
-            g.id: g for g in self.student_groups
-        }
 
         self.course_index: dict[str, int] = {
             c.id: idx for idx, c in enumerate(self.courses)
@@ -142,7 +138,6 @@ class TimetableProblem:
             cid: tuple(gids) for cid, gids in course_groups_mut.items()
         }
 
-        partners_mut: dict[str, list[str]] = {c.id: [] for c in self.courses}
         for pair in self.elective_pairs:
             if pair.course_a not in self.courses_by_id:
                 raise ValueError(
@@ -156,14 +151,6 @@ class TimetableProblem:
                 raise ValueError(
                     f"ElectivePair cannot reference course '{pair.course_a}' twice."
                 )
-            if pair.course_b not in partners_mut[pair.course_a]:
-                partners_mut[pair.course_a].append(pair.course_b)
-            if pair.course_a not in partners_mut[pair.course_b]:
-                partners_mut[pair.course_b].append(pair.course_a)
-
-        self.elective_partners: dict[str, tuple[str, ...]] = {
-            cid: tuple(p_list) for cid, p_list in partners_mut.items()
-        }
 
         sessions: list[SessionUnit] = []
         session_idx = 0
@@ -206,10 +193,6 @@ class TimetableProblem:
     @property
     def num_rooms(self) -> int:
         return len(self.rooms)
-
-    @property
-    def total_weekly_slots(self) -> int:
-        return self.working_schedule.total_weekly_slots
 
     @property
     def num_sessions(self) -> int:

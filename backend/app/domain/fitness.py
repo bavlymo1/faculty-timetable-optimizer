@@ -109,11 +109,6 @@ class FitnessEvaluation:
     constraint_details: tuple[ConstraintDetail, ...]
 
     @property
-    def constraint_logs(self) -> tuple[ConstraintDetail, ...]:
-        """Alias for constraint_details matching Phase 1 specification terminology."""
-        return self.constraint_details
-
-    @property
     def feasible(self) -> bool:
         return self.hard_violations == 0
 
@@ -145,15 +140,6 @@ class FitnessEvaluation:
         }
 
 
-def compare_fitness(a: tuple[int, int], b: tuple[int, int]) -> int:
-    """Compare two (hard_violations, soft_penalty) tuples lexicographically."""
-    if a < b:
-        return -1
-    if a > b:
-        return 1
-    return 0
-
-
 class FitnessEvaluator:
     """Evaluates hard clashes (H1-H3) and soft penalties (S1-S2) for a problem."""
 
@@ -165,10 +151,12 @@ class FitnessEvaluator:
         chromosome: TimetableChromosome,
         *,
         include_details: bool = True,
+        check_bounds: bool = True,
     ) -> FitnessEvaluation:
         """Evaluate chromosome fitness, clashing indices, and optional detail logs."""
         problem = self.problem
-        chromosome.validate_bounds(problem)
+        if check_bounds:
+            chromosome.validate_bounds(problem)
 
         sessions = problem.sessions
         days = problem.days
@@ -178,21 +166,37 @@ class FitnessEvaluator:
         lecturer_buckets: dict[tuple[int, int, str], list[int]] = defaultdict(list)
         room_buckets: dict[tuple[int, int, int], list[int]] = defaultdict(list)
         group_buckets: dict[tuple[int, int, str], list[int]] = defaultdict(list)
-        slot_course_buckets: dict[tuple[int, int], dict[str, list[int]]] = defaultdict(
-            lambda: defaultdict(list)
-        )
-        group_day_slots: dict[tuple[str, int], dict[int, list[int]]] = defaultdict(
-            lambda: defaultdict(list)
-        )
+        slot_course_buckets: dict[tuple[int, int], dict[str, list[int]]] = {}
+        group_day_slots: dict[tuple[str, int], dict[int, list[int]]] = {}
 
         for gene_idx, (day_idx, slot_idx, room_idx) in enumerate(chromosome.genes):
             session = sessions[gene_idx]
             lecturer_buckets[(day_idx, slot_idx, session.lecturer_id)].append(gene_idx)
             room_buckets[(day_idx, slot_idx, room_idx)].append(gene_idx)
-            slot_course_buckets[(day_idx, slot_idx)][session.course_id].append(gene_idx)
+
+            slot_key = (day_idx, slot_idx)
+            courses_at_slot = slot_course_buckets.get(slot_key)
+            if courses_at_slot is None:
+                courses_at_slot = {}
+                slot_course_buckets[slot_key] = courses_at_slot
+            course_idxs = courses_at_slot.get(session.course_id)
+            if course_idxs is None:
+                courses_at_slot[session.course_id] = [gene_idx]
+            else:
+                course_idxs.append(gene_idx)
+
             for group_id in session.group_ids:
                 group_buckets[(day_idx, slot_idx, group_id)].append(gene_idx)
-                group_day_slots[(group_id, day_idx)][slot_idx].append(gene_idx)
+                gd_key = (group_id, day_idx)
+                day_slots = group_day_slots.get(gd_key)
+                if day_slots is None:
+                    day_slots = {}
+                    group_day_slots[gd_key] = day_slots
+                slot_idxs = day_slots.get(slot_idx)
+                if slot_idxs is None:
+                    day_slots[slot_idx] = [gene_idx]
+                else:
+                    slot_idxs.append(gene_idx)
 
         clashing: set[int] = set()
         soft_issues: set[int] = set()
@@ -387,13 +391,3 @@ class FitnessEvaluator:
             soft_issue_indices=frozenset(soft_issues),
             constraint_details=ordered_details,
         )
-
-
-def evaluate_chromosome(
-    problem: TimetableProblem,
-    chromosome: TimetableChromosome,
-    *,
-    include_details: bool = True,
-) -> FitnessEvaluation:
-    """Convenience wrapper to evaluate a single chromosome once."""
-    return FitnessEvaluator(problem).evaluate(chromosome, include_details=include_details)

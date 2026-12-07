@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictInt
+from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictFloat, StrictInt
 
 
 class _StrictModel(BaseModel):
@@ -73,7 +73,7 @@ class ApiErrorDetailSchema(_StrictModel):
 
 
 class LocalSearchConfigSchema(_StrictModel):
-    elite_fraction: float = Field(default=0.15)
+    elite_fraction: StrictFloat | StrictInt = Field(default=0.15)
     max_attempts: StrictInt = Field(default=10)
 
 
@@ -81,8 +81,8 @@ class OptimizationConfigSchema(_StrictModel):
     population_size: StrictInt = Field(default=80)
     max_generations: StrictInt = Field(default=200)
     evaluation_budget: StrictInt = Field(default=15000)
-    crossover_rate: float = Field(default=0.85)
-    mutation_rate: float = Field(default=0.10)
+    crossover_rate: StrictFloat | StrictInt = Field(default=0.85)
+    mutation_rate: StrictFloat | StrictInt = Field(default=0.10)
     tournament_size: StrictInt = Field(default=3)
     elite_count: StrictInt = Field(default=2)
     seed: StrictInt = Field(default=42)
@@ -196,8 +196,8 @@ class AlgorithmResultSchema(_StrictModel):
 
 
 class JobResultsSchema(_StrictModel):
-    ga: AlgorithmResultSchema | None = None
-    ma: AlgorithmResultSchema | None = None
+    ga: AlgorithmResultSchema | None
+    ma: AlgorithmResultSchema | None
 
 
 class JobProgressSchema(_StrictModel):
@@ -206,7 +206,7 @@ class JobProgressSchema(_StrictModel):
     max_generations: StrictInt
     fitness_evaluations: StrictInt
     evaluation_budget: StrictInt
-    fitness: FitnessSchema | None = None
+    fitness: FitnessSchema | None
     elapsed_ms: StrictInt
     history: list[HistoryPointSchema]
 
@@ -216,8 +216,8 @@ class JobSummarySchema(_StrictModel):
     algorithm: OptimizationModeLiteral
     status: JobStatusLiteral
     created_at: str
-    started_at: str | None = None
-    finished_at: str | None = None
+    started_at: str | None
+    finished_at: str | None
 
 
 class JobListSchema(_StrictModel):
@@ -232,10 +232,10 @@ class JobSchema(_StrictModel):
     algorithm: OptimizationModeLiteral
     status: JobStatusLiteral
     created_at: str
-    started_at: str | None = None
-    finished_at: str | None = None
+    started_at: str | None
+    finished_at: str | None
     problem: ProblemSchema
     config: OptimizationConfigSchema
-    progress: JobProgressSchema | None = None
+    progress: JobProgressSchema | None
     results: JobResultsSchema
-    error: ApiErrorDetailSchema | None = None
+    error: ApiErrorDetailSchema | None
