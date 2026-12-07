@@ -19,10 +19,13 @@ from app.api.schemas import (
     ProblemSchema,
     ValidationResultSchema,
 )
-from app.services import (
+from app.services.job_manager import (
     JobConflictError,
     JobManager,
     JobNotFoundError,
+)
+from app.services.storage import resolve_db_path
+from app.services.validator import (
     validate_config,
     validate_problem,
 )
@@ -36,7 +39,7 @@ def get_job_manager() -> JobManager:
     """Return the process-wide JobManager singleton."""
     global _job_manager
     if _job_manager is None:
-        _job_manager = JobManager()
+        _job_manager = JobManager(db_path=resolve_db_path())
     return _job_manager
 
 
@@ -44,6 +47,15 @@ def set_job_manager(manager: JobManager | None) -> None:
     """Replace the JobManager singleton (primarily for isolated tests)."""
     global _job_manager
     _job_manager = manager
+
+
+def shutdown_job_manager(*, wait: bool = True) -> None:
+    """Shut down and clear the process-wide JobManager singleton if active."""
+    global _job_manager
+    if _job_manager is not None:
+        manager = _job_manager
+        _job_manager = None
+        manager.shutdown(wait=wait)
 
 
 def _error_response(

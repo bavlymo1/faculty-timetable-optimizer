@@ -9,23 +9,23 @@ from pathlib import Path
 
 import pytest
 
-from app.domain import (
+from app.domain.chromosome import TimetableChromosome
+from app.domain.entities import (
     Classroom,
+    Course,
+    ElectivePair,
+    Lecturer,
+    StudentGroup,
+    WorkingSchedule,
+)
+from app.domain.fitness import (
     ConstraintBreakdown,
     ConstraintDetail,
     ConstraintKind,
-    Course,
-    ElectivePair,
     FitnessEvaluation,
     FitnessEvaluator,
-    Lecturer,
-    StudentGroup,
-    TimetableChromosome,
-    TimetableProblem,
-    WorkingSchedule,
-    compare_fitness,
-    evaluate_chromosome,
 )
+from app.domain.problem import TimetableProblem
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 SAMPLES_DIR = REPO_ROOT / "frontend" / "assets" / "samples"
@@ -318,7 +318,7 @@ def test_combined_hard_constraints_h1_h2_h3() -> None:
         requirements_matrix={"L1": {"C1": 1, "C2": 1}},
         working_schedule=WorkingSchedule(days=("Sunday",), slots=("09:00", "10:00")),
     )
-    result = evaluate_chromosome(problem, TimetableChromosome([(0, 0, 0), (0, 0, 0)]))
+    result = FitnessEvaluator(problem).evaluate(TimetableChromosome([(0, 0, 0), (0, 0, 0)]))
 
     assert result.breakdown.lecturer_conflicts == 1
     assert result.breakdown.room_conflicts == 1
@@ -432,7 +432,7 @@ def test_combined_soft_constraints_s1_and_s2() -> None:
     assert result.soft_penalty == 7
     assert result.scalar_penalty == 7
     assert result.normalized_fitness == pytest.approx(1.0 / 8.0)
-    assert [d.kind for d in result.constraint_logs] == [
+    assert [d.kind for d in result.constraint_details] == [
         ConstraintKind.ELECTIVE_OVERLAP,
         ConstraintKind.STUDENT_GAP,
     ]
@@ -440,11 +440,6 @@ def test_combined_soft_constraints_s1_and_s2() -> None:
 
 def test_lexicographic_dominance_and_scalar_fitness() -> None:
     """Feasible high-soft-penalty schedules strictly dominate infeasible schedules."""
-    assert compare_fitness((0, 250), (1, 0)) == -1
-    assert compare_fitness((1, 0), (0, 250)) == 1
-    assert compare_fitness((0, 5), (0, 5)) == 0
-    assert compare_fitness((0, 4), (0, 5)) == -1
-
     feasible_high_soft = FitnessEvaluation(
         hard_violations=0,
         soft_penalty=250,
@@ -486,8 +481,6 @@ def test_constraint_logs_openapi_alignment_and_fast_mode() -> None:
     assert fast_eval.clashing_indices == full_eval.clashing_indices
     assert fast_eval.soft_issue_indices == full_eval.soft_issue_indices
     assert fast_eval.constraint_details == ()
-
-    assert full_eval.constraint_logs == full_eval.constraint_details
 
     fitness_dict = full_eval.fitness_dict()
     assert set(fitness_dict.keys()) == {"hard_violations", "soft_penalty"}
@@ -540,7 +533,7 @@ def test_sample_small_and_medium_parse_roundtrip_and_evaluate(
     assert problem.to_dict() == raw
 
     chrom = TimetableChromosome.random(problem, random.Random(42))
-    result = evaluate_chromosome(problem, chrom)
+    result = FitnessEvaluator(problem).evaluate(chrom)
     assert result.hard_violations == result.breakdown.hard_violations
     assert result.soft_penalty == result.breakdown.soft_penalty
     assert len(chrom.decode(problem)) == expected_sessions
@@ -560,7 +553,7 @@ def test_sample_small_and_medium_parse_roundtrip_and_evaluate(
             )
             for item in ga_assignments
         ]
-        fixture_eval = evaluate_chromosome(problem, TimetableChromosome(genes))
+        fixture_eval = FitnessEvaluator(problem).evaluate(TimetableChromosome(genes))
         assert fixture_eval.hard_violations == 0
         assert fixture_eval.soft_penalty == 0
         assert fixture_eval.is_optimal is True
@@ -579,7 +572,7 @@ def test_domain_layer_has_no_web_or_upper_layer_imports() -> None:
     forbidden_prefixes = ("app.core", "app.services", "app.api")
 
     py_files = sorted(DOMAIN_DIR.glob("*.py"))
-    assert len(py_files) == 5
+    assert len(py_files) == 4
 
     for py_file in py_files:
         tree = ast.parse(py_file.read_text(encoding="utf-8"), filename=str(py_file))

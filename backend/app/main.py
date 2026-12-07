@@ -13,7 +13,7 @@ from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from app.api import get_job_manager, router as api_router
+from app.api.routes import get_job_manager, router as api_router, shutdown_job_manager
 from app.api.schemas import ApiErrorDetailSchema, ValidationIssueSchema
 
 
@@ -31,8 +31,11 @@ def _default_error_code(status_code: int) -> str:
 
 @asynccontextmanager
 async def _lifespan(_: FastAPI) -> AsyncIterator[None]:
-    yield
-    get_job_manager().shutdown(wait=False)
+    get_job_manager()
+    try:
+        yield
+    finally:
+        shutdown_job_manager(wait=True)
 
 
 app = FastAPI(

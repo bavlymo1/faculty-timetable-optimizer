@@ -9,25 +9,21 @@ from pathlib import Path
 
 import pytest
 
-from app.core import (
-    GeneticAlgorithm,
-    MemeticAlgorithm,
-    ProgressSnapshot,
-    StopReason,
-    TwoPhaseLocalSearch,
-)
-from app.core.local_search import _OccupancyState
-from app.domain import (
+from app.core.genetic_algorithm import run_ga
+from app.core.local_search import two_phase_local_search
+from app.core.memetic_algorithm import run_ma
+from app.core.models import EvolutionConfig, ProgressSnapshot, StopReason
+from app.domain.chromosome import TimetableChromosome
+from app.domain.entities import (
     Classroom,
     Course,
     ElectivePair,
-    FitnessEvaluator,
     Lecturer,
     StudentGroup,
-    TimetableChromosome,
-    TimetableProblem,
     WorkingSchedule,
 )
+from app.domain.fitness import FitnessEvaluator
+from app.domain.problem import TimetableProblem
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 SAMPLES_DIR = REPO_ROOT / "frontend" / "assets" / "samples"
@@ -75,26 +71,50 @@ def _build_tight_problem() -> TimetableProblem:
     )
 
 
-def test_incremental_occupancy_deltas_match_full_evaluator() -> None:
-    """_OccupancyState incremental move deltas match FitnessEvaluator.evaluate() exactly."""
+def test_two_phase_local_search_probe_accounting_and_immutability() -> None:
+    """Procedural two_phase_local_search matches FitnessEvaluator, caps budget, and clones input."""
     problem = _load_sample("sample_medium.json")
     evaluator = FitnessEvaluator(problem)
     rng = random.Random(123)
     chrom = TimetableChromosome.random(problem, rng)
-    state = _OccupancyState(problem, chrom, evaluator.evaluate(chrom, include_details=False))
+    initial_genes = list(chrom.genes)
+    initial_eval = evaluator.evaluate(chrom, include_details=False)
 
-    for _ in range(100):
-        gene_idx = rng.randrange(problem.num_sessions)
-        new_day = rng.randrange(problem.num_days)
-        new_slot = rng.randrange(problem.slots_per_day)
-        new_room = rng.randrange(problem.num_rooms)
-        dh, de, dg, _ = state.delta_move(gene_idx, new_day, new_slot, new_room)
-        state.apply_move(gene_idx, new_day, new_slot, new_room, dh, de, dg)
-        ref = evaluator.evaluate(chrom, include_details=False)
-        assert state.hard_violations == ref.hard_violations
-        assert state.elective_overlaps == ref.breakdown.elective_overlaps
-        assert state.student_gaps == ref.breakdown.student_gaps
-        assert state.soft_penalty == ref.soft_penalty
+    outcome = two_phase_local_search(
+        problem=problem,
+        chromosome=chrom,
+        evaluation=initial_eval,
+        evaluator=evaluator,
+        rng=rng,
+        max_evaluations=40,
+        local_search_steps=10,
+        candidate_probes=12,
+    )
+
+    assert chrom.genes == initial_genes
+    assert outcome.chromosome is not chrom
+    assert 0 <= outcome.evaluations_used <= 40
+    ref = evaluator.evaluate(outcome.chromosome, include_details=False)
+    assert outcome.evaluation.hard_violations == ref.hard_violations
+    assert outcome.evaluation.breakdown == ref.breakdown
+    assert outcome.evaluation.soft_penalty == ref.soft_penalty
+    assert outcome.evaluation.fitness_tuple <= initial_eval.fitness_tuple
+
+    # Strict budget cap of 5 probes counts both accepted and rejected evaluations
+    tight_prob = _build_tight_problem()
+    tight_eval = FitnessEvaluator(tight_prob)
+    tight_chrom = TimetableChromosome.random(tight_prob, random.Random(7))
+    capped = two_phase_local_search(
+        problem=tight_prob,
+        chromosome=tight_chrom,
+        evaluation=tight_eval.evaluate(tight_chrom, include_details=False),
+        evaluator=tight_eval,
+        rng=random.Random(7),
+        max_evaluations=5,
+        local_search_steps=10,
+        candidate_probes=12,
+    )
+    assert capped.evaluations_used <= 5
 
 
 def test_phase1_conflict_guided_repair_only_mutates_clashing_genes() -> None:
@@ -136,14 +156,15 @@ def test_phase1_conflict_guided_repair_only_mutates_clashing_genes() -> None:
     assert initial_eval.hard_violations == 3
     assert initial_eval.clashing_indices == frozenset({0, 1})
 
-    ls = TwoPhaseLocalSearch(local_search_steps=10, candidate_probes=15)
-    outcome = ls.improve(
+    outcome = two_phase_local_search(
         problem=problem,
         chromosome=chrom,
         evaluation=initial_eval,
         evaluator=evaluator,
         rng=random.Random(42),
         max_evaluations=100,
+        local_search_steps=10,
+        candidate_probes=15,
     )
 
     assert outcome.evaluation.hard_violations < initial_eval.hard_violations
@@ -193,15 +214,16 @@ def test_phase2_soft_hill_climbing_preserves_zero_hard_violations() -> None:
     assert initial_eval.hard_violations == 0
     assert initial_eval.soft_penalty == 7
 
-    ls = TwoPhaseLocalSearch(local_search_steps=15, candidate_probes=12)
     for seed in (1, 7, 42):
-        outcome = ls.improve(
+        outcome = two_phase_local_search(
             problem=problem,
             chromosome=chrom,
             evaluation=initial_eval,
             evaluator=evaluator,
             rng=random.Random(seed),
             max_evaluations=150,
+            local_search_steps=15,
+            candidate_probes=12,
         )
         assert outcome.evaluation.hard_violations == 0
         assert outcome.evaluation.feasible is True
@@ -215,24 +237,16 @@ def test_ma_exact_determinism_without_mutating_global_random() -> None:
     random.seed(777)
     global_state_before = random.getstate()
 
-    res_a = MemeticAlgorithm(
-        problem,
+    cfg = EvolutionConfig(
         population_size=20,
         max_generations=25,
         evaluation_budget=1500,
         ls_elite_ratio=0.15,
         local_search_steps=10,
         seed=42,
-    ).run()
-    res_b = MemeticAlgorithm(
-        problem,
-        population_size=20,
-        max_generations=25,
-        evaluation_budget=1500,
-        ls_elite_ratio=0.15,
-        local_search_steps=10,
-        seed=42,
-    ).run()
+    )
+    res_a = run_ma(problem, cfg)
+    res_b = run_ma(problem, cfg)
 
     assert random.getstate() == global_state_before
     assert res_a.algorithm == "ma"
@@ -257,43 +271,48 @@ def test_ma_budget_accounting_and_all_stopping_criteria() -> None:
     large_prob = _load_sample("sample_large.json")
 
     # 1. Early stop on optimal (0, 0)
-    opt_res = MemeticAlgorithm(
+    opt_res = run_ma(
         small_prob,
-        population_size=20,
-        max_generations=100,
-        evaluation_budget=5000,
-        seed=42,
-    ).run()
+        EvolutionConfig(
+            population_size=20,
+            max_generations=100,
+            evaluation_budget=5000,
+            seed=42,
+        ),
+    )
     assert opt_res.stop_reason == StopReason.OPTIMAL
     assert opt_res.best_fitness == (0, 0)
     assert opt_res.to_algorithm_result_dict()["algorithm"] == "ma"
 
     # 2. Strict evaluation_budget cap (including local search probes)
     tight_prob = _build_tight_problem()
-    budget_res = MemeticAlgorithm(
+    budget_res = run_ma(
         tight_prob,
-        population_size=16,
-        max_generations=100,
-        evaluation_budget=28,
-        ls_elite_ratio=0.25,
-        local_search_steps=15,
-        seed=42,
-    ).run()
+        EvolutionConfig(
+            population_size=16,
+            max_generations=100,
+            evaluation_budget=28,
+            ls_elite_ratio=0.25,
+            local_search_steps=15,
+            seed=42,
+        ),
+    )
     assert budget_res.stop_reason == StopReason.EVALUATION_BUDGET
     assert budget_res.fitness_evaluations == 28
-    assert budget_res.evaluations_used == 28
     assert budget_res.fitness_evaluations > 16
 
     # 3. max_generations stop
-    maxgen_res = MemeticAlgorithm(
+    maxgen_res = run_ma(
         tight_prob,
-        population_size=10,
-        max_generations=1,
-        evaluation_budget=10000,
-        ls_elite_ratio=0.15,
-        local_search_steps=1,
-        seed=42,
-    ).run()
+        EvolutionConfig(
+            population_size=10,
+            max_generations=1,
+            evaluation_budget=10000,
+            ls_elite_ratio=0.15,
+            local_search_steps=1,
+            seed=42,
+        ),
+    )
     assert maxgen_res.stop_reason == StopReason.MAX_GENERATIONS
     assert maxgen_res.generations == 1
     assert len(maxgen_res.history) == 2
@@ -307,15 +326,17 @@ def test_ma_budget_accounting_and_all_stopping_criteria() -> None:
         checks += 1
         return checks > 18
 
-    cancel_res = MemeticAlgorithm(
+    cancel_res = run_ma(
         large_prob,
-        population_size=20,
-        max_generations=50,
-        evaluation_budget=5000,
-        seed=42,
+        EvolutionConfig(
+            population_size=20,
+            max_generations=50,
+            evaluation_budget=5000,
+            seed=42,
+        ),
         should_cancel=cancel_soon,
         on_progress=snapshots.append,
-    ).run()
+    )
     assert cancel_res.stop_reason == StopReason.CANCELLED
     assert cancel_res.fitness_evaluations >= 1
     assert len(snapshots) == len(cancel_res.history)
@@ -326,22 +347,26 @@ def test_ma_budget_accounting_and_all_stopping_criteria() -> None:
 def test_ma_matches_or_beats_ga_same_seed_on_samples(sample_name: str) -> None:
     """Under identical seed and budget, MA achieves equal or better (Hard, Soft) than GA."""
     problem = _load_sample(sample_name)
-    ga_res = GeneticAlgorithm(
+    ga_res = run_ga(
         problem,
-        population_size=30,
-        max_generations=100,
-        evaluation_budget=5000,
-        seed=42,
-    ).run()
-    ma_res = MemeticAlgorithm(
+        EvolutionConfig(
+            population_size=30,
+            max_generations=100,
+            evaluation_budget=5000,
+            seed=42,
+        ),
+    )
+    ma_res = run_ma(
         problem,
-        population_size=30,
-        max_generations=100,
-        evaluation_budget=5000,
-        ls_elite_ratio=0.15,
-        local_search_steps=15,
-        seed=42,
-    ).run()
+        EvolutionConfig(
+            population_size=30,
+            max_generations=100,
+            evaluation_budget=5000,
+            ls_elite_ratio=0.15,
+            local_search_steps=15,
+            seed=42,
+        ),
+    )
 
     assert ma_res.best_fitness <= ga_res.best_fitness
     assert ma_res.feasible is True
@@ -351,22 +376,26 @@ def test_ma_matches_or_beats_ga_same_seed_on_samples(sample_name: str) -> None:
 def test_ma_outperforms_or_matches_ga_on_tight_problem_same_seed() -> None:
     """On a tightly constrained faculty instance, MA achieves equal or better quality in fewer evals."""
     problem = _build_tight_problem()
-    ga_res = GeneticAlgorithm(
+    ga_res = run_ga(
         problem,
-        population_size=24,
-        max_generations=40,
-        evaluation_budget=2500,
-        seed=42,
-    ).run()
-    ma_res = MemeticAlgorithm(
+        EvolutionConfig(
+            population_size=24,
+            max_generations=40,
+            evaluation_budget=2500,
+            seed=42,
+        ),
+    )
+    ma_res = run_ma(
         problem,
-        population_size=24,
-        max_generations=40,
-        evaluation_budget=2500,
-        ls_elite_ratio=0.15,
-        local_search_steps=15,
-        seed=42,
-    ).run()
+        EvolutionConfig(
+            population_size=24,
+            max_generations=40,
+            evaluation_budget=2500,
+            ls_elite_ratio=0.15,
+            local_search_steps=15,
+            seed=42,
+        ),
+    )
 
     assert ma_res.best_fitness <= ga_res.best_fitness
     assert ma_res.feasible is True
@@ -386,8 +415,8 @@ def test_domain_and_core_layers_have_zero_web_imports() -> None:
 
     domain_files = sorted(DOMAIN_DIR.rglob("*.py"))
     core_files = sorted(CORE_DIR.rglob("*.py"))
-    assert len(domain_files) >= 5
-    assert len(core_files) >= 9
+    assert len(domain_files) == 4
+    assert len(core_files) >= 5
 
     for py_file in (*domain_files, *core_files):
         tree = ast.parse(py_file.read_text(encoding="utf-8"), filename=str(py_file))

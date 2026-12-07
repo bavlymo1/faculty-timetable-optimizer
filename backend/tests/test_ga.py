@@ -9,29 +9,25 @@ from pathlib import Path
 
 import pytest
 
-from app.core import (
-    ConflictBiasedMutation,
+from app.core.genetic_algorithm import run_ga
+from app.core.models import (
     EvaluatedIndividual,
-    GeneticAlgorithm,
+    EvolutionConfig,
     ProgressSnapshot,
-    RandomSlotRoomMutation,
-    RouletteWheelSelection,
     StopReason,
-    TournamentSelection,
-    TwoPointCrossover,
-    UniformCrossover,
 )
-from app.domain import (
+from app.core.operators import mutate, tournament_selection, uniform_crossover
+from app.domain.chromosome import TimetableChromosome
+from app.domain.entities import (
     Classroom,
     Course,
     ElectivePair,
-    FitnessEvaluator,
     Lecturer,
     StudentGroup,
-    TimetableChromosome,
-    TimetableProblem,
     WorkingSchedule,
 )
+from app.domain.fitness import FitnessEvaluator
+from app.domain.problem import TimetableProblem
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 SAMPLES_DIR = REPO_ROOT / "frontend" / "assets" / "samples"
@@ -86,20 +82,24 @@ def test_ga_exact_determinism_without_mutating_global_random() -> None:
     random.seed(12345)
     global_state_before = random.getstate()
 
-    res_a = GeneticAlgorithm(
+    res_a = run_ga(
         problem,
-        population_size=24,
-        max_generations=30,
-        evaluation_budget=2000,
-        seed=42,
-    ).run()
-    res_b = GeneticAlgorithm(
+        EvolutionConfig(
+            population_size=24,
+            max_generations=30,
+            evaluation_budget=2000,
+            seed=42,
+        ),
+    )
+    res_b = run_ga(
         problem,
-        population_size=24,
-        max_generations=30,
-        evaluation_budget=2000,
-        seed=42,
-    ).run()
+        EvolutionConfig(
+            population_size=24,
+            max_generations=30,
+            evaluation_budget=2000,
+            seed=42,
+        ),
+    )
 
     assert random.getstate() == global_state_before
 
@@ -118,27 +118,31 @@ def test_ga_exact_determinism_without_mutating_global_random() -> None:
     ]
 
     # Different seed produces a distinct initial/search trajectory
-    res_other = GeneticAlgorithm(
+    res_other = run_ga(
         problem,
-        population_size=24,
-        max_generations=1,
-        evaluation_budget=2000,
-        seed=99,
-    ).run()
+        EvolutionConfig(
+            population_size=24,
+            max_generations=1,
+            evaluation_budget=2000,
+            seed=99,
+        ),
+    )
     assert res_other.best_chromosome != res_a.best_chromosome
 
 
 def test_ga_elitism_guarantees_monotonic_best_fitness() -> None:
     """Elitism ensures best (Hard, Soft) fitness never degrades across generations."""
     problem = _load_sample("sample_large.json")
-    result = GeneticAlgorithm(
+    result = run_ga(
         problem,
-        population_size=20,
-        max_generations=15,
-        evaluation_budget=5000,
-        elite_count=2,
-        seed=42,
-    ).run()
+        EvolutionConfig(
+            population_size=20,
+            max_generations=15,
+            evaluation_budget=5000,
+            elite_count=2,
+            seed=42,
+        ),
+    )
 
     assert len(result.history) >= 2
     for prev, curr in zip(result.history, result.history[1:]):
@@ -149,13 +153,15 @@ def test_ga_elitism_guarantees_monotonic_best_fitness() -> None:
 def test_ga_converges_on_sample_small_and_sample_medium(sample_name: str) -> None:
     """GA finds a feasible schedule and outputs OpenAPI-compliant AlgorithmResult dicts."""
     problem = _load_sample(sample_name)
-    result = GeneticAlgorithm(
+    result = run_ga(
         problem,
-        population_size=30,
-        max_generations=100,
-        evaluation_budget=5000,
-        seed=42,
-    ).run()
+        EvolutionConfig(
+            population_size=30,
+            max_generations=100,
+            evaluation_budget=5000,
+            seed=42,
+        ),
+    )
 
     assert result.feasible is True
     assert result.best_evaluation.hard_violations == 0
@@ -186,13 +192,15 @@ def test_ga_converges_on_sample_small_and_sample_medium(sample_name: str) -> Non
 def test_ga_strictly_reduces_hard_clashes_across_generations() -> None:
     """On a tightly constrained problem, GA strictly reduces hard clashes over generations."""
     problem = _build_tight_problem()
-    result = GeneticAlgorithm(
+    result = run_ga(
         problem,
-        population_size=16,
-        max_generations=80,
-        evaluation_budget=5000,
-        seed=42,
-    ).run()
+        EvolutionConfig(
+            population_size=16,
+            max_generations=80,
+            evaluation_budget=5000,
+            seed=42,
+        ),
+    )
 
     initial_hard = result.history[0].hard_violations
     final_hard = result.history[-1].hard_violations
@@ -204,13 +212,15 @@ def test_ga_strictly_reduces_hard_clashes_across_generations() -> None:
 def test_ga_stops_on_optimal() -> None:
     """GA stops early with StopReason.OPTIMAL when (0, 0) is achieved."""
     problem = _load_sample("sample_small.json")
-    result = GeneticAlgorithm(
+    result = run_ga(
         problem,
-        population_size=20,
-        max_generations=200,
-        evaluation_budget=5000,
-        seed=42,
-    ).run()
+        EvolutionConfig(
+            population_size=20,
+            max_generations=200,
+            evaluation_budget=5000,
+            seed=42,
+        ),
+    )
 
     assert result.stop_reason == StopReason.OPTIMAL
     assert result.best_fitness == (0, 0)
@@ -220,33 +230,35 @@ def test_ga_stops_on_optimal() -> None:
 def test_ga_stops_on_evaluation_budget() -> None:
     """GA never exceeds evaluation_budget and reports StopReason.EVALUATION_BUDGET."""
     problem = _load_sample("sample_large.json")
-    result = GeneticAlgorithm(
+    result = run_ga(
         problem,
-        population_size=16,
-        max_generations=100,
-        evaluation_budget=45,
-        seed=42,
-    ).run()
+        EvolutionConfig(
+            population_size=16,
+            max_generations=100,
+            evaluation_budget=45,
+            seed=42,
+        ),
+    )
 
     assert result.stop_reason == StopReason.EVALUATION_BUDGET
     assert result.fitness_evaluations == 45
-    assert result.evaluations_used == 45
 
 
 def test_ga_stops_on_max_generations() -> None:
     """GA terminates with StopReason.MAX_GENERATIONS after running max_generations."""
     problem = _load_sample("sample_large.json")
-    result = GeneticAlgorithm(
+    result = run_ga(
         problem,
-        population_size=12,
-        max_generations=4,
-        evaluation_budget=10000,
-        seed=42,
-    ).run()
+        EvolutionConfig(
+            population_size=12,
+            max_generations=4,
+            evaluation_budget=10000,
+            seed=42,
+        ),
+    )
 
     assert result.stop_reason == StopReason.MAX_GENERATIONS
     assert result.generations == 4
-    assert result.generations_run == 4
     assert len(result.history) == 5  # Generations 0..4
 
 
@@ -261,15 +273,17 @@ def test_ga_cooperative_cancellation_and_progress_snapshots() -> None:
         checks += 1
         return checks > 25
 
-    mid_cancel = GeneticAlgorithm(
+    mid_cancel = run_ga(
         problem,
-        population_size=20,
-        max_generations=100,
-        evaluation_budget=5000,
-        seed=42,
+        EvolutionConfig(
+            population_size=20,
+            max_generations=100,
+            evaluation_budget=5000,
+            seed=42,
+        ),
         should_cancel=cancel_after_initial_gen,
         on_progress=snapshots.append,
-    ).run()
+    )
 
     assert mid_cancel.stop_reason == StopReason.CANCELLED
     assert mid_cancel.fitness_evaluations >= 1
@@ -289,22 +303,24 @@ def test_ga_cooperative_cancellation_and_progress_snapshots() -> None:
     assert last_progress["fitness"] is not None
 
     # Immediate cancellation before gen 0 still yields valid chromosome, history, and >= 1 eval
-    imm_cancel = GeneticAlgorithm(
+    imm_cancel = run_ga(
         problem,
-        population_size=20,
-        max_generations=100,
-        evaluation_budget=5000,
-        seed=42,
+        EvolutionConfig(
+            population_size=20,
+            max_generations=100,
+            evaluation_budget=5000,
+            seed=42,
+        ),
         should_cancel=lambda: True,
-    ).run()
+    )
     assert imm_cancel.stop_reason == StopReason.CANCELLED
     assert imm_cancel.fitness_evaluations == 1
     assert len(imm_cancel.history) == 1
     assert len(imm_cancel.assignments) == problem.num_sessions
 
 
-def test_ga_strategy_operator_swaps() -> None:
-    """Alternate Strategy operators execute cleanly both standalone and inside GeneticAlgorithm."""
+def test_genetic_operators_behavior_and_clone_safety() -> None:
+    """Procedural tournament_selection, uniform_crossover, and mutate preserve invariants."""
     problem = _load_sample("sample_medium.json")
     evaluator = FitnessEvaluator(problem)
     rng = random.Random(42)
@@ -317,41 +333,27 @@ def test_ga_strategy_operator_swaps() -> None:
         for c in (TimetableChromosome.random(problem, rng) for _ in range(10))
     ]
 
-    t_sel = TournamentSelection(tournament_size=3).select(pop, rng)
-    r_sel = RouletteWheelSelection().select(pop, rng)
-    assert t_sel in pop and r_sel in pop
+    # Tournament size == len(pop) inspects the entire population and picks the global best.
+    best_ind = min(pop, key=lambda ind: ind.fitness_tuple)
+    selected = tournament_selection(pop, tournament_size=len(pop), rng=rng)
+    assert selected.fitness_tuple == best_ind.fitness_tuple
 
     p1 = pop[0].chromosome
     p2 = pop[1].chromosome
-    u_a, u_b = UniformCrossover(1.0).crossover(p1, p2, rng)
-    tp_a, tp_b = TwoPointCrossover(1.0).crossover(p1, p2, rng)
-    assert u_a is not p1 and u_b is not p2
-    assert tp_a is not p1 and tp_b is not p2
-    assert len(tp_a) == len(p1) and len(tp_b) == len(p2)
+    no_cx_a, no_cx_b = uniform_crossover(p1, p2, crossover_rate=0.0, rng=rng)
+    assert no_cx_a is not p1 and no_cx_b is not p2
+    assert no_cx_a == p1 and no_cx_b == p2
 
-    assert RandomSlotRoomMutation(0.0).mutate(p1, problem, rng) == p1
-    assert ConflictBiasedMutation(0.0, 0.7).mutate(
-        p1, problem, rng, clashing_indices=frozenset({0, 1})
-    ) == p1
-    mutated_cb = ConflictBiasedMutation(0.2, 0.8).mutate(
-        p1, problem, rng, clashing_indices=pop[0].evaluation.clashing_indices
-    )
-    mutated_cb.validate_bounds(problem)
+    cx_a, cx_b = uniform_crossover(p1, p2, crossover_rate=1.0, rng=rng)
+    assert cx_a is not p1 and cx_b is not p2
+    assert len(cx_a) == len(p1) and len(cx_b) == len(p2)
 
-    swapped_res = GeneticAlgorithm(
-        problem,
-        population_size=20,
-        max_generations=20,
-        evaluation_budget=600,
-        seed=42,
-        selection=RouletteWheelSelection(),
-        crossover=TwoPointCrossover(crossover_rate=0.85),
-        mutation=ConflictBiasedMutation(mutation_rate=0.15, conflict_bias=0.75),
-    ).run()
+    no_mut = mutate(p1, problem, mutation_rate=0.0, rng=rng)
+    assert no_mut is not p1 and no_mut == p1
 
-    assert swapped_res.fitness_evaluations <= 600
-    assert swapped_res.algorithm == "ga"
-    assert len(swapped_res.assignments) == problem.num_sessions
+    full_mut = mutate(p1, problem, mutation_rate=1.0, rng=rng)
+    assert full_mut is not p1
+    full_mut.validate_bounds(problem)
 
 
 def test_core_layer_has_no_web_imports_or_global_random_calls() -> None:
@@ -380,7 +382,7 @@ def test_core_layer_has_no_web_imports_or_global_random_calls() -> None:
     }
 
     py_files = sorted(CORE_DIR.rglob("*.py"))
-    assert len(py_files) >= 7
+    assert len(py_files) >= 5
 
     for py_file in py_files:
         tree = ast.parse(py_file.read_text(encoding="utf-8"), filename=str(py_file))

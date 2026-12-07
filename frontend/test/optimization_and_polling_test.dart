@@ -1170,5 +1170,74 @@ void main() {
         );
       },
     );
+
+    testWidgets(
+      'ComparePhaseStrip renders Cancelled GA and Not Started MA when cancelled mid-GA',
+      (WidgetTester tester) async {
+        tester.view.physicalSize = const Size(1440, 1200);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+
+        final baseCancelled = _jobFromFixture('test/fixtures/job_cancelled.json');
+        final ga = baseCancelled.results.ga!;
+        final midGaCancelledJob = Job(
+          jobId: baseCancelled.jobId,
+          algorithm: OptimizationMode.compare,
+          status: JobStatus.cancelled,
+          createdAt: baseCancelled.createdAt,
+          startedAt: baseCancelled.startedAt,
+          finishedAt: baseCancelled.finishedAt,
+          problem: baseCancelled.problem,
+          config: baseCancelled.config,
+          progress: baseCancelled.progress,
+          results: JobResults(
+            ga: AlgorithmResult(
+              algorithm: AlgorithmType.ga,
+              feasible: false,
+              fitness: const Fitness(hardViolations: 1, softPenalty: 2),
+              constraintBreakdown: ga.constraintBreakdown,
+              assignments: ga.assignments,
+              metrics: const Metrics(
+                elapsedMs: 15,
+                generations: 2,
+                fitnessEvaluations: 180,
+                seed: 42,
+                stopReason: StopReason.cancelled,
+              ),
+              history: ga.history,
+              constraintDetails: ga.constraintDetails,
+            ),
+            ma: null,
+          ),
+          error: null,
+        );
+
+        final cubit = OptimizationCubit(
+          apiClient: ApiClient(
+            baseUrl: 'http://localhost:8000',
+            httpClient: MockClient((request) async {
+              if (request.url.path == '/api/jobs/fixture_001') {
+                return http.Response(jsonEncode(midGaCancelledJob.toJson()), 200);
+              }
+              return http.Response('{}', 404);
+            }),
+          ),
+        );
+        addTearDown(cubit.close);
+        await cubit.openJob('fixture_001');
+
+        await tester.pumpWidget(
+          _wrapScreen(cubit: cubit, problem: _sampleProblem()),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('GA Phase'), findsOneWidget);
+        expect(find.text('MA Phase'), findsOneWidget);
+        expect(find.text('Cancelled'), findsWidgets);
+        expect(find.text('Not Started'), findsOneWidget);
+        expect(find.text('Completed'), findsNothing);
+      },
+    );
   });
 }
