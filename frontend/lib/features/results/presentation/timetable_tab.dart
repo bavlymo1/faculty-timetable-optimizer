@@ -370,7 +370,20 @@ class _TimetableGridState extends State<TimetableGrid> {
   final ScrollController _horizontalController = ScrollController();
   final ScrollController _verticalController = ScrollController();
 
-  static const double _slotColumnWidth = 88;
+  double get _slotColumnWidth =>
+      widget.problemIndex.problem.workingSchedule.effectiveSlotMinutes == 120
+      ? 116
+      : 88;
+
+  String _formatSlotLabel(String slot) {
+    final slotMinutes =
+        widget.problemIndex.problem.workingSchedule.effectiveSlotMinutes;
+    if (slotMinutes == 60) return slot;
+    final startHour = int.tryParse(slot.split(':').first);
+    if (startHour == null) return slot;
+    final endHour = (startHour + slotMinutes ~/ 60).toString().padLeft(2, '0');
+    return '$slot–$endHour:00';
+  }
   static const double _dayColumnWidth = 176;
 
   @override
@@ -530,7 +543,7 @@ class _TimetableGridState extends State<TimetableGrid> {
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
               alignment: Alignment.topLeft,
               child: Text(
-                slot,
+                _formatSlotLabel(slot),
                 style: AppTheme.monoSmall.copyWith(color: AppColors.muted),
               ),
             ),

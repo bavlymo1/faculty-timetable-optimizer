@@ -273,7 +273,7 @@ class ProblemSetupCubit extends Cubit<ProblemSetupState> {
   // --- Courses CRUD ---
 
   bool addCourse(Course course) {
-    final normalized = Course(
+    final normalized = course.copyWith(
       id: course.id.trim(),
       name: course.name.trim(),
       department: course.department.trim(),
@@ -313,10 +313,11 @@ class ProblemSetupCubit extends Cubit<ProblemSetupState> {
       _emitError('Course "$oldId" was not found.');
       return false;
     }
-    final normalized = Course(
+    final normalized = state.problem.courses[index].copyWith(
       id: updated.id.trim(),
       name: updated.name.trim(),
       department: updated.department.trim(),
+      allowedRoomIds: updated.allowedRoomIds,
     );
     if (!_validateEntity(
       kind: 'Course',
@@ -571,14 +572,35 @@ class ProblemSetupCubit extends Cubit<ProblemSetupState> {
 
     final nextRooms = List<Classroom>.of(state.problem.rooms);
     nextRooms[index] = normalized;
+    final nextCourses = state.problem.courses.map((course) {
+      final allowed = course.allowedRoomIds;
+      if (allowed == null || !allowed.contains(oldId)) return course;
+      return course.copyWith(
+        allowedRoomIds: List.unmodifiable(
+          allowed.map((id) => id == oldId ? normalized.id : id),
+        ),
+      );
+    });
     _commitProblem(
-      state.problem.copyWith(rooms: List<Classroom>.unmodifiable(nextRooms)),
+      state.problem.copyWith(
+        rooms: List<Classroom>.unmodifiable(nextRooms),
+        courses: List.unmodifiable(nextCourses),
+      ),
       statusMessage: 'Updated classroom ${normalized.id}.',
     );
     return true;
   }
 
   void deleteClassroom(String roomId) {
+    final referencing = state.problem.courses.where(
+      (c) => c.allowedRoomIds?.contains(roomId) ?? false,
+    );
+    if (referencing.isNotEmpty) {
+      _emitError(
+        'Cannot remove classroom "$roomId" because it is referenced by course "${referencing.first.id}".',
+      );
+      return;
+    }
     _commitProblem(
       state.problem.copyWith(
         rooms: List<Classroom>.unmodifiable(
@@ -730,7 +752,7 @@ class ProblemSetupCubit extends Cubit<ProblemSetupState> {
       return false;
     }
     if (hours < 0) {
-      _emitError('Session hours must be >= 0.');
+      _emitError('Session counts must be >= 0.');
       return false;
     }
 
@@ -796,6 +818,17 @@ class ProblemSetupCubit extends Cubit<ProblemSetupState> {
     final nextSlots = List<String>.of(state.problem.workingSchedule.slots)
       ..add(trimmed)
       ..sort();
+
+    final errors = <ValidationIssue>[];
+    ProblemValidator.validateSlots(
+      nextSlots,
+      state.problem.workingSchedule.effectiveSlotMinutes,
+      errors,
+    );
+    if (errors.isNotEmpty) {
+      _emitError(errors.first.message);
+      return false;
+    }
 
     _commitProblem(
       state.problem.copyWith(

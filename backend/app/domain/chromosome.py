@@ -1,4 +1,4 @@
-"""Direct 1-hour session chromosome representation."""
+"""Direct session chromosome representation."""
 
 from __future__ import annotations
 
@@ -25,7 +25,7 @@ def _validate_gene(gene: Any, index: int) -> Gene:
 
 
 class TimetableChromosome:
-    """Chromosome encoding K atomic 1-hour sessions as (day_idx, slot_idx, room_idx)."""
+    """Chromosome encoding K atomic sessions as (day_idx, slot_idx, room_idx)."""
 
     __slots__ = ("genes",)
 
@@ -39,14 +39,13 @@ class TimetableChromosome:
         """Create a random valid-bounds chromosome using an isolated RNG instance."""
         num_days = problem.num_days
         slots_per_day = problem.slots_per_day
-        num_rooms = problem.num_rooms
         genes: list[Gene] = [
             (
                 rng.randrange(num_days),
                 rng.randrange(slots_per_day),
-                rng.randrange(num_rooms),
+                problem.choose_room_index(idx, rng),
             )
-            for _ in range(problem.num_sessions)
+            for idx in range(problem.num_sessions)
         ]
         return cls(genes)
 
@@ -78,6 +77,10 @@ class TimetableChromosome:
             if not (0 <= room_idx < num_rooms):
                 raise ValueError(
                     f"Gene {idx} room_idx={room_idx} out of bounds [0, {num_rooms})."
+                )
+            if not problem.is_room_allowed(idx, room_idx):
+                raise ValueError(
+                    f"Gene {idx} room_idx={room_idx} is not in allowed rooms for session {idx}."
                 )
 
     def decode(self, problem: TimetableProblem) -> list[ScheduledAssignment]:

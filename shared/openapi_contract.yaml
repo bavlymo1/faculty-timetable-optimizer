@@ -249,6 +249,12 @@ components:
         department:
           type: string
           minLength: 1
+        allowed_room_ids:
+          type: array
+          minItems: 1
+          uniqueItems: true
+          items:
+            $ref: "#/components/schemas/EntityId"
 
     Lecturer:
       type: object
@@ -335,11 +341,18 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/TimeSlot"
+        slot_minutes:
+          description: Duration of each session in minutes. Slots must not overlap or extend past midnight.
+          type: integer
+          enum:
+            - 60
+            - 120
+          default: 60
 
     RequirementsMatrix:
       type: object
       description: >
-        Dense mapping of lecturer_id -> (course_id -> integer weekly hours >= 0).
+        Dense mapping of lecturer_id -> (course_id -> integer weekly sessions >= 0).
       additionalProperties:
         type: object
         additionalProperties:

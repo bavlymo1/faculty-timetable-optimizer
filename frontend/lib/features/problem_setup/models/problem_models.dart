@@ -8,17 +8,25 @@ class Course {
     required this.id,
     required this.name,
     required this.department,
+    this.allowedRoomIds,
   });
 
   final String id;
   final String name;
   final String department;
+  final List<String>? allowedRoomIds;
 
-  Course copyWith({String? id, String? name, String? department}) {
+  Course copyWith({
+    String? id,
+    String? name,
+    String? department,
+    List<String>? allowedRoomIds,
+  }) {
     return Course(
       id: id ?? this.id,
       name: name ?? this.name,
       department: department ?? this.department,
+      allowedRoomIds: allowedRoomIds ?? this.allowedRoomIds,
     );
   }
 
@@ -37,6 +45,14 @@ class Course {
         JsonParse.requireField(map, 'department', path),
         '$path.department',
       ),
+      allowedRoomIds: map.containsKey('allowed_room_ids')
+          ? List<String>.unmodifiable(
+              JsonParse.requireStringList(
+                map['allowed_room_ids'],
+                '$path.allowed_room_ids',
+              ),
+            )
+          : null,
     );
   }
 
@@ -44,6 +60,8 @@ class Course {
     'id': id,
     'name': name,
     'department': department,
+    if (allowedRoomIds != null)
+      'allowed_room_ids': List<String>.from(allowedRoomIds!),
   };
 
   @override
@@ -52,10 +70,16 @@ class Course {
       other is Course &&
           other.id == id &&
           other.name == name &&
-          other.department == department;
+          other.department == department &&
+          listEquals(other.allowedRoomIds, allowedRoomIds);
 
   @override
-  int get hashCode => Object.hash(id, name, department);
+  int get hashCode => Object.hash(
+    id,
+    name,
+    department,
+    allowedRoomIds == null ? null : Object.hashAll(allowedRoomIds!),
+  );
 }
 
 @immutable
@@ -250,7 +274,11 @@ class ElectivePair {
 
 @immutable
 class WorkingSchedule {
-  const WorkingSchedule({required this.days, required this.slots});
+  const WorkingSchedule({
+    required this.days,
+    required this.slots,
+    this.slotMinutes,
+  });
 
   static const List<String> validDays = <String>[
     'Sunday',
@@ -264,9 +292,20 @@ class WorkingSchedule {
 
   final List<String> days;
   final List<String> slots;
+  final int? slotMinutes;
 
-  WorkingSchedule copyWith({List<String>? days, List<String>? slots}) {
-    return WorkingSchedule(days: days ?? this.days, slots: slots ?? this.slots);
+  int get effectiveSlotMinutes => slotMinutes ?? 60;
+
+  WorkingSchedule copyWith({
+    List<String>? days,
+    List<String>? slots,
+    int? slotMinutes,
+  }) {
+    return WorkingSchedule(
+      days: days ?? this.days,
+      slots: slots ?? this.slots,
+      slotMinutes: slotMinutes ?? this.slotMinutes,
+    );
   }
 
   factory WorkingSchedule.fromJson(
@@ -287,12 +326,16 @@ class WorkingSchedule {
           '$path.slots',
         ),
       ),
+      slotMinutes: map.containsKey('slot_minutes')
+          ? JsonParse.requireInt(map['slot_minutes'], '$path.slot_minutes')
+          : null,
     );
   }
 
   JsonMap toJson() => <String, dynamic>{
     'days': List<String>.from(days),
     'slots': List<String>.from(slots),
+    if (slotMinutes != null) 'slot_minutes': slotMinutes,
   };
 
   @override
@@ -300,10 +343,12 @@ class WorkingSchedule {
       identical(this, other) ||
       other is WorkingSchedule &&
           listEquals(other.days, days) &&
-          listEquals(other.slots, slots);
+          listEquals(other.slots, slots) &&
+          other.slotMinutes == slotMinutes;
 
   @override
-  int get hashCode => Object.hash(Object.hashAll(days), Object.hashAll(slots));
+  int get hashCode =>
+      Object.hash(Object.hashAll(days), Object.hashAll(slots), slotMinutes);
 }
 
 @immutable
@@ -335,6 +380,9 @@ class Problem {
     }
     return total;
   }
+
+  int get totalTeachingHours =>
+      totalSessions * (workingSchedule.effectiveSlotMinutes ~/ 60);
 
   Problem copyWith({
     List<Course>? courses,
@@ -618,12 +666,18 @@ abstract final class ProblemValidator {
       errors: errors,
     );
 
-    _validateEntities(
+    final roomIds = _validateEntities(
       items: problem.rooms,
       collectionPath: 'rooms',
       label: 'Room',
       getId: (r) => r.id,
       getName: (r) => r.name,
+      errors: errors,
+    );
+
+    _validateCourseRoomRestrictions(
+      courses: problem.courses,
+      roomIds: roomIds,
       errors: errors,
     );
 
@@ -772,7 +826,7 @@ abstract final class ProblemValidator {
             ValidationIssue(
               code: 'negative_hours',
               path: 'requirements_matrix.$lecturerId.$courseId',
-              message: 'Session hours must be >= 0 (got $hours).',
+              message: 'Session counts must be >= 0 (got $hours).',
             ),
           );
         } else {
@@ -919,7 +973,7 @@ abstract final class ProblemValidator {
               code: 'mandatory_course_zero_hours',
               path: cPath,
               message:
-                  'Mandatory course "$cId" for group "${group.id}" has 0 assigned hours in requirements matrix.',
+                  'Mandatory course "$cId" for group "${group.id}" has 0 assigned sessions in requirements matrix.',
             ),
           );
         }
@@ -1011,10 +1065,66 @@ abstract final class ProblemValidator {
     }
   }
 
+  static void _validateCourseRoomRestrictions({
+    required List<Course> courses,
+    required Set<String> roomIds,
+    required List<ValidationIssue> errors,
+  }) {
+    for (var i = 0; i < courses.length; i++) {
+      final allowed = courses[i].allowedRoomIds;
+      if (allowed == null) continue;
+      final allowedPath = 'courses[$i].allowed_room_ids';
+      if (allowed.isEmpty) {
+        errors.add(
+          ValidationIssue(
+            code: 'min_items',
+            path: allowedPath,
+            message:
+                'Course allowed_room_ids must contain at least one room ID.',
+          ),
+        );
+        continue;
+      }
+      final seen = <String>{};
+      for (var j = 0; j < allowed.length; j++) {
+        final rid = allowed[j];
+        final ridPath = '$allowedPath[$j]';
+        if (!seen.add(rid)) {
+          errors.add(
+            ValidationIssue(
+              code: 'duplicate_room_id',
+              path: ridPath,
+              message: 'Duplicate room ID "$rid" in allowed_room_ids.',
+            ),
+          );
+        } else if (!roomIds.contains(rid)) {
+          errors.add(
+            ValidationIssue(
+              code: 'unknown_room',
+              path: ridPath,
+              message: 'Course references unknown room "$rid".',
+            ),
+          );
+        }
+      }
+    }
+  }
+
   static void _validateSchedule(
     WorkingSchedule schedule,
     List<ValidationIssue> errors,
   ) {
+    var duration = schedule.effectiveSlotMinutes;
+    if (duration != 60 && duration != 120) {
+      errors.add(
+        const ValidationIssue(
+          code: 'invalid_slot_minutes',
+          path: 'working_schedule.slot_minutes',
+          message: 'Slot duration must be 60 or 120.',
+        ),
+      );
+      duration = 60;
+    }
     if (schedule.days.isEmpty) {
       errors.add(
         const ValidationIssue(
@@ -1048,7 +1158,15 @@ abstract final class ProblemValidator {
       }
     }
 
-    if (schedule.slots.isEmpty) {
+    validateSlots(schedule.slots, duration, errors);
+  }
+
+  static void validateSlots(
+    List<String> slots,
+    int duration,
+    List<ValidationIssue> errors,
+  ) {
+    if (slots.isEmpty) {
       errors.add(
         const ValidationIssue(
           code: 'min_items',
@@ -1059,10 +1177,11 @@ abstract final class ProblemValidator {
     } else {
       final seenSlots = <String>{};
       String? prevValidSlot;
+      int? prevEndMinutes;
       var reportedUnsorted = false;
 
-      for (var i = 0; i < schedule.slots.length; i++) {
-        final slot = schedule.slots[i];
+      for (var i = 0; i < slots.length; i++) {
+        final slot = slots[i];
         final slotPath = 'working_schedule.slots[$i]';
         if (!slotPattern.hasMatch(slot)) {
           errors.add(
@@ -1084,6 +1203,17 @@ abstract final class ProblemValidator {
           );
           continue;
         }
+        final startMinutes = int.parse(slot.substring(0, 2)) * 60;
+        if (startMinutes + duration > 24 * 60) {
+          errors.add(
+            ValidationIssue(
+              code: 'slot_exceeds_day',
+              path: slotPath,
+              message:
+                  'Time slot "$slot" with $duration-minute duration extends past 24:00.',
+            ),
+          );
+        }
         if (!reportedUnsorted &&
             prevValidSlot != null &&
             slot.compareTo(prevValidSlot) <= 0) {
@@ -1095,8 +1225,18 @@ abstract final class ProblemValidator {
             ),
           );
           reportedUnsorted = true;
+        } else if (prevEndMinutes != null && startMinutes < prevEndMinutes) {
+          errors.add(
+            ValidationIssue(
+              code: 'overlapping_slots',
+              path: slotPath,
+              message:
+                  'Time slot "$slot" overlaps the preceding $duration-minute slot.',
+            ),
+          );
         }
         prevValidSlot = slot;
+        prevEndMinutes = startMinutes + duration;
       }
     }
   }
@@ -1173,7 +1313,7 @@ abstract final class ProblemValidator {
             code: 'unscheduled_course',
             path: 'courses[$i]',
             message:
-                'Course "${course.id}" has 0 assigned hours in requirements matrix.',
+                'Course "${course.id}" has 0 assigned sessions in requirements matrix.',
           ),
         );
       }

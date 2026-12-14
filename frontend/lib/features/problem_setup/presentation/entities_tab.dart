@@ -109,7 +109,7 @@ class EntitiesTab extends StatelessWidget {
   ) {
     return SectionCard(
       title: 'Lecturers',
-      subtitle: 'Teaching staff assigned hours in the requirements matrix.',
+      subtitle: 'Teaching staff assigned sessions in the requirements matrix.',
       trailing: FilledButton.icon(
         style: AppTheme.compactPrimaryButtonStyle,
         onPressed: () => _openLecturerDialog(context, cubit, lecturers),
@@ -121,7 +121,7 @@ class EntitiesTab extends StatelessWidget {
               icon: Icons.person_outline,
               title: 'No lecturers defined',
               description:
-                  'Add at least one lecturer to assign course teaching hours.',
+                  'Add at least one lecturer to assign course teaching sessions.',
               action: OutlinedButton.icon(
                 style: AppTheme.compactOutlinedButtonStyle,
                 onPressed: () => _openLecturerDialog(context, cubit, lecturers),
@@ -158,7 +158,7 @@ class EntitiesTab extends StatelessWidget {
   ) {
     return SectionCard(
       title: 'Classrooms',
-      subtitle: 'Available rooms where 1-hour teaching sessions are scheduled.',
+      subtitle: 'Available rooms where teaching sessions are scheduled.',
       trailing: FilledButton.icon(
         style: AppTheme.compactPrimaryButtonStyle,
         onPressed: () => _openClassroomDialog(context, cubit, rooms),

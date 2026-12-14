@@ -43,10 +43,11 @@ class _WorkingScheduleTabState extends State<WorkingScheduleTab> {
         .workingSchedule;
     final selectedDays = schedule.days.toSet();
     final weeklySlots = schedule.days.length * schedule.slots.length;
+    final slotMinutes = schedule.effectiveSlotMinutes;
 
     return SectionCard(
       title: 'Working Schedule Configuration',
-      subtitle: 'Select active teaching days and 1-hour HH:00 slots.',
+      subtitle: 'Select active teaching days and $slotMinutes-minute HH:00 slots.',
       showHeaderDivider: true,
       trailing: Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
@@ -103,7 +104,7 @@ class _WorkingScheduleTabState extends State<WorkingScheduleTab> {
             ],
           ),
           const Divider(height: 32),
-          Text('1-Hour Time Slots (HH:00)', style: textTheme.labelMedium),
+          Text('$slotMinutes-Minute Time Slots (HH:00)', style: textTheme.labelMedium),
           const SizedBox(height: 8),
           Form(
             key: _formKey,
@@ -148,10 +149,11 @@ class _WorkingScheduleTabState extends State<WorkingScheduleTab> {
           ),
           const SizedBox(height: 12),
           if (schedule.slots.isEmpty)
-            const EmptyStatePanel(
+            EmptyStatePanel(
               icon: Icons.schedule,
               title: 'No time slots defined',
-              description: 'Add at least one 1-hour HH:00 slot (for example 09:00) above.',
+              description:
+                  'Add at least one $slotMinutes-minute HH:00 slot (for example 09:00) above.',
             )
           else ...[
             Wrap(
@@ -173,7 +175,7 @@ class _WorkingScheduleTabState extends State<WorkingScheduleTab> {
             ),
             const SizedBox(height: 8),
             Text(
-              'Compatible with 1-hour contract lecture sessions.',
+              'Each session lasts $slotMinutes minutes.',
               style: textTheme.labelSmall?.copyWith(color: AppColors.success),
             ),
           ],

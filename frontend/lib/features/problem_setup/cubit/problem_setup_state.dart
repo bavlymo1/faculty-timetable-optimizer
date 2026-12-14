@@ -5,7 +5,8 @@ import '../models/problem_models.dart';
 enum SampleDataset {
   small('assets/samples/sample_small.json', 'Small (4h)'),
   medium('assets/samples/sample_medium.json', 'Medium (24h)'),
-  large('assets/samples/sample_large.json', 'Large (60h)');
+  large('assets/samples/sample_large.json', 'Large (60h)'),
+  sweFaculty('assets/samples/swe_faculty.json', 'SWE Faculty (110h)');
 
   const SampleDataset(this.assetPath, this.label);
 

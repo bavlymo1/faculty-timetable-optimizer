@@ -409,3 +409,14 @@ def test_core_layer_has_no_web_imports_or_global_random_calls() -> None:
                     assert node.func.attr not in forbidden_global_random_attrs, (
                         f"{py_file} calls global random.{node.func.attr}()"
                     )
+
+
+def test_ga_mutation_and_result_respect_room_restrictions() -> None:
+    problem = _load_sample("swe_faculty.json")
+    base = TimetableChromosome.random(problem, random.Random(0))
+    for seed in range(5):
+        mutate(base, problem, 1.0, random.Random(seed)).validate_bounds(problem)
+
+    result = run_ga(problem, EvolutionConfig(population_size=12, evaluation_budget=100))
+    for assignment in result.assignments:
+        assert assignment.room_id in problem.courses_by_id[assignment.course_id].allowed_room_ids

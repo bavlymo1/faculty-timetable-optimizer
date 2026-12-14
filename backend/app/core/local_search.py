@@ -85,16 +85,14 @@ def two_phase_local_search(
             candidate_gene = (
                 rng.randrange(num_days),
                 rng.randrange(slots_per_day),
-                rng.randrange(num_rooms),
+                problem.choose_room_index(gene_idx, rng),
             )
             if candidate_gene == old_gene:
                 continue
 
             working.genes[gene_idx] = candidate_gene
             evals_used += 1
-            cand_eval = evaluator.evaluate(
-                working, include_details=False, check_bounds=False
-            )
+            cand_eval = evaluator.evaluate(working, check_bounds=False)
             if cand_eval.hard_violations < current_eval.hard_violations:
                 current_eval = cand_eval
                 improvements += 1
@@ -124,16 +122,14 @@ def two_phase_local_search(
             candidate_gene = (
                 rng.randrange(num_days),
                 rng.randrange(slots_per_day),
-                rng.randrange(num_rooms),
+                problem.choose_room_index(gene_idx, rng),
             )
             if candidate_gene == old_gene:
                 continue
 
             working.genes[gene_idx] = candidate_gene
             evals_used += 1
-            cand_eval = evaluator.evaluate(
-                working, include_details=False, check_bounds=False
-            )
+            cand_eval = evaluator.evaluate(working, check_bounds=False)
             if cand_eval.hard_violations == 0 and cand_eval.soft_penalty < current_eval.soft_penalty:
                 current_eval = cand_eval
                 improvements += 1

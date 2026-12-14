@@ -25,6 +25,7 @@ void main() {
       'assets/samples/sample_small.json',
       'assets/samples/sample_medium.json',
       'assets/samples/sample_large.json',
+      'assets/samples/swe_faculty.json',
     ]) {
       test('parses, round-trips, and validates $sample', () {
         final raw = _readJson(sample);
@@ -548,6 +549,65 @@ void main() {
                 .having((e) => e.isNetworkError, 'isNetworkError', isTrue)
                 .having((e) => e.code, 'code', 'network_error'),
           ),
+        );
+      },
+    );
+
+    test(
+      'validates allowed_room_ids, slot_minutes, and preserves legacy omission',
+      () {
+        final base = _minimalValidProblem();
+        expect(
+          base.toJson()['courses'][0].containsKey('allowed_room_ids'),
+          isFalse,
+        );
+        expect(
+          base.toJson()['working_schedule'].containsKey('slot_minutes'),
+          isFalse,
+        );
+
+        expect(
+          () => Course.fromJson({
+            ...base.courses.first.toJson(),
+            'allowed_room_ids': null,
+          }),
+          throwsFormatException,
+        );
+        expect(
+          () => WorkingSchedule.fromJson({
+            ...base.workingSchedule.toJson(),
+            'slot_minutes': null,
+          }),
+          throwsFormatException,
+        );
+
+        for (final entry in {
+          'min_items': <String>[],
+          'unknown_room': ['NO_ROOM'],
+          'duplicate_room_id': [base.rooms.first.id, base.rooms.first.id],
+        }.entries) {
+          final problem = base.copyWith(
+            courses: [
+              base.courses.first.copyWith(allowedRoomIds: entry.value),
+              ...base.courses.skip(1),
+            ],
+          );
+          expect(
+            ProblemValidator.validate(problem).errors.map((e) => e.code),
+            contains(entry.key),
+          );
+        }
+
+        final overlappingSlots = base.copyWith(
+          workingSchedule: const WorkingSchedule(
+            days: <String>['Sunday'],
+            slots: <String>['08:00', '09:00'],
+            slotMinutes: 120,
+          ),
+        );
+        expect(
+          ProblemValidator.validate(overlappingSlots).errors.map((e) => e.code),
+          contains('overlapping_slots'),
         );
       },
     );
