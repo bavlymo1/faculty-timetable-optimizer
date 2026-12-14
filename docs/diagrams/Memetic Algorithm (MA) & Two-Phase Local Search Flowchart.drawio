@@ -1,0 +1,205 @@
+<mxfile host="app.diagrams.net">
+  <diagram name="Page-1" id="1K-dRAdG1GtjAqhofwKM">
+    <mxGraphModel grid="1" page="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" pageScale="1" pageWidth="1130" pageHeight="1220" math="0" shadow="0" dx="0" dy="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <UserObject id="2" label="" mermaidData="{&quot;data&quot;: &quot;flowchart TB\nStart([\&quot;run_ma \u2022 pass refine_elites to run_evolution\&quot;]):::teal\nInit[\&quot;Generation 0 \u2022 initialize with Random(seed)&lt;br/&gt;Evaluate initial population and sort by (H, S)\&quot;]:::blue\nSelect[\&quot;Refine the top fraction before recording progress&lt;br/&gt;Default 15% \u2022 up to 12 of 80 individuals&lt;br/&gt;Skip if disabled, cancelled or budget exhausted\&quot;]:::mint\nLoop{\&quot;Another eligible&lt;br/&gt;non-ideal elite and&lt;br/&gt;budget remaining?\&quot;}:::gold\nStart --&gt; Init\nInit --&gt; Select\nSelect --&gt; Loop\nKeep[\&quot;Count all trial evaluations&lt;br/&gt;Replace the elite only after an improvement&lt;br/&gt;Keep the refined chromosome and score\&quot;]:::mint\nKeep --&gt; Loop\nEmit[\&quot;Re-sort, update the best and record progress&lt;br/&gt;Include local trials in the evaluation count\&quot;]:::mint\nLoop --&gt;|\&quot;No\&quot;| Emit\nStop{\&quot;Ideal score, budget,&lt;br/&gt;cancellation or&lt;br/&gt;generation limit?\&quot;}:::gold\nEmit --&gt; Stop\nDone([\&quot;Return best timetable, history,&lt;br/&gt;constraint details and metrics\&quot;]):::teal\nStop --&gt;|\&quot;Yes\&quot;| Done\nGA[\&quot;Next GA generation \u2022 copy elites&lt;br/&gt;Select parents, cross and mutate&lt;br/&gt;Evaluate each child and sort the population\&quot;]:::blue\nStop --&gt;|\&quot;No\&quot;| GA\nGA --&gt; Select\nsubgraph Local [\&quot;Two-phase local search\&quot;]\nClone[\&quot;Clone the elite \u2022 share both limits across phases&lt;br/&gt;Default 10 steps, up to 12 probes per step\&quot;]:::mint\nHard{\&quot;Hard clashes&lt;br/&gt;remaining?\&quot;}:::gold\nRepair[\&quot;Phase 1 \u2022 choose a clashing index&lt;br/&gt;Try a new time and an allowed room&lt;br/&gt;Keep the first move reducing H\&quot;]:::red\nHill[\&quot;Phase 2 \u2022 if H = 0 and S &gt; 0&lt;br/&gt;Choose a soft_issue_indices entry&lt;br/&gt;Keep the first move with H = 0 and lower S\&quot;]:::green\nProbe[\&quot;For either phase, skip unchanged assignments&lt;br/&gt;Count each trial evaluated, restore rejected genes&lt;br/&gt;End step on improvement or probe limit\&quot;]:::mint\nMore{\&quot;More steps, budget&lt;br/&gt;and issues, with no&lt;br/&gt;cancellation?\&quot;}:::gold\nend\nLoop --&gt;|\&quot;Yes\&quot;| Clone\nClone --&gt; Hard\nHard --&gt;|\&quot;Yes\&quot;| Repair\nHard --&gt;|\&quot;No\&quot;| Hill\nRepair --&gt; Probe\nHill --&gt; Probe\nProbe --&gt; More\nMore --&gt;|\&quot;Yes\&quot;| Hard\nMore --&gt;|\&quot;No\&quot;| Keep\nclassDef blue fill:#EBF1FF,stroke:#1E3A5F,stroke-width:1.6px,color:#001C3B\nclassDef gold fill:#FEF3C7,stroke:#D97706,stroke-width:1.6px,color:#78350F\nclassDef green fill:#DCFCE7,stroke:#15803D,stroke-width:1.6px,color:#14532D\nclassDef mint fill:#E6F4F2,stroke:#0F766E,stroke-width:1.6px,color:#003733\nclassDef red fill:#FEE2E2,stroke:#DC2626,stroke-width:1.6px,color:#7F1D1D\nclassDef teal fill:#0F766E,stroke:#003733,stroke-width:1.6px,color:#FFFFFF\n&quot;, &quot;config&quot;: null, &quot;version&quot;: &quot;12&quot;}">
+          <mxCell style="group;fillColor=none;strokeColor=none;transparentBounds=1;editIcon=1;lockedGroup=0;" vertex="1" parent="1">
+            <mxGeometry x="0" y="0" width="1130" height="1220" as="geometry" />
+          </mxCell>
+        </UserObject>
+        <UserObject id="vtitle" label="Memetic algorithm   /   Evolution with two-phase local search" mermaidId="n:title" mermaidBaseStyle="fillColor=none;strokeColor=none;fontSize=21;fontStyle=1;fontColor=#1E3A5F;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;">
+          <mxCell parent="2" style="fillColor=none;strokeColor=none;fontSize=21;fontStyle=1;fontColor=#1E3A5F;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" vertex="1">
+            <mxGeometry x="20.0" y="10.0" width="1090" height="38" as="geometry" />
+          </mxCell>
+        </UserObject>
+        <UserObject id="vStart" label="run_ma • pass refine_elites to run_evolution" mermaidId="n:Start" mermaidBaseStyle="rounded=1;arcSize=50;fillColor=#0F766E;strokeColor=#003733;fontColor=#FFFFFF;strokeWidth=1.6;fontSize=14;whiteSpace=wrap;shadow=1;shadowOpacity=6;shadowOffsetX=3;shadowOffsetY=3;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;">
+          <mxCell parent="2" style="rounded=1;arcSize=50;fillColor=#0F766E;strokeColor=#003733;fontColor=#FFFFFF;strokeWidth=1.6;fontSize=14;whiteSpace=wrap;shadow=1;shadowOpacity=6;shadowOffsetX=3;shadowOffsetY=3;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" vertex="1">
+            <mxGeometry x="73.0" y="59.0" width="442" height="52" as="geometry" />
+          </mxCell>
+        </UserObject>
+        <UserObject id="vInit" label="Generation 0 • initialize with Random(seed)&#10;Evaluate initial population and sort by (H, S)" mermaidId="n:Init" mermaidBaseStyle="fillColor=#EBF1FF;strokeColor=#1E3A5F;fontColor=#001C3B;strokeWidth=1.6;fontSize=14;whiteSpace=wrap;shadow=1;shadowOpacity=6;shadowOffsetX=3;shadowOffsetY=3;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;">
+          <mxCell parent="2" style="fillColor=#EBF1FF;strokeColor=#1E3A5F;fontColor=#001C3B;strokeWidth=1.6;fontSize=14;whiteSpace=wrap;shadow=1;shadowOpacity=6;shadowOffsetX=3;shadowOffsetY=3;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" vertex="1">
+            <mxGeometry x="73.0" y="150.0" width="442" height="74" as="geometry" />
+          </mxCell>
+        </UserObject>
+        <UserObject id="vSelect" label="Refine the top fraction before recording progress&#10;Default 15% • up to 12 of 80 individuals&#10;Skip if disabled, cancelled or budget exhausted" mermaidId="n:Select" mermaidBaseStyle="fillColor=#E6F4F2;strokeColor=#0F766E;fontColor=#003733;strokeWidth=1.6;fontSize=14;whiteSpace=wrap;shadow=1;shadowOpacity=6;shadowOffsetX=3;shadowOffsetY=3;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;">
+          <mxCell parent="2" style="fillColor=#E6F4F2;strokeColor=#0F766E;fontColor=#003733;strokeWidth=1.6;fontSize=14;whiteSpace=wrap;shadow=1;shadowOpacity=6;shadowOffsetX=3;shadowOffsetY=3;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" vertex="1">
+            <mxGeometry x="74.0" y="272.0" width="440" height="88" as="geometry" />
+          </mxCell>
+        </UserObject>
+        <UserObject id="vLoop" label="Another eligible&#10;non-ideal elite and&#10;budget remaining?" mermaidId="n:Loop" mermaidBaseStyle="shape=rhombus;whiteSpace=nowrap;fillColor=#FEF3C7;strokeColor=#D97706;fontColor=#78350F;strokeWidth=1.6;fontSize=14;whiteSpace=wrap;shadow=1;shadowOpacity=6;shadowOffsetX=3;shadowOffsetY=3;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;">
+          <mxCell parent="2" style="shape=rhombus;whiteSpace=nowrap;fillColor=#FEF3C7;strokeColor=#D97706;fontColor=#78350F;strokeWidth=1.6;fontSize=14;whiteSpace=wrap;shadow=1;shadowOpacity=6;shadowOffsetX=3;shadowOffsetY=3;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" vertex="1">
+            <mxGeometry x="142.0" y="408.0" width="304" height="150" as="geometry" />
+          </mxCell>
+        </UserObject>
+        <mxCell id="e0" edge="1" parent="2" value="" source="vStart" target="vInit" style="edgeStyle=none;noEdgeStyle=1;rounded=1;strokeWidth=1.6;strokeColor=#334155;endArrow=block;endFill=1;fontSize=13;fontColor=#1E3A5F;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=1;entryX=0.5;entryY=0;exitPerimeter=0;entryPerimeter=0;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e1" edge="1" parent="2" value="" source="vInit" target="vSelect" style="edgeStyle=none;noEdgeStyle=1;rounded=1;strokeWidth=1.6;strokeColor=#334155;endArrow=block;endFill=1;fontSize=13;fontColor=#1E3A5F;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=1;entryX=0.5;entryY=0;exitPerimeter=0;entryPerimeter=0;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e2" edge="1" parent="2" value="" source="vSelect" target="vLoop" style="edgeStyle=none;noEdgeStyle=1;rounded=1;strokeWidth=1.6;strokeColor=#334155;endArrow=block;endFill=1;fontSize=13;fontColor=#1E3A5F;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=1;entryX=0.5;entryY=0;exitPerimeter=0;entryPerimeter=0;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <UserObject id="vKeep" label="Count all trial evaluations&#10;Replace the elite only after an improvement&#10;Keep the refined chromosome and score" mermaidId="n:Keep" mermaidBaseStyle="fillColor=#E6F4F2;strokeColor=#0F766E;fontColor=#003733;strokeWidth=1.6;fontSize=14;whiteSpace=wrap;shadow=1;shadowOpacity=6;shadowOffsetX=3;shadowOffsetY=3;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;">
+          <mxCell parent="2" style="fillColor=#E6F4F2;strokeColor=#0F766E;fontColor=#003733;strokeWidth=1.6;fontSize=14;whiteSpace=wrap;shadow=1;shadowOpacity=6;shadowOffsetX=3;shadowOffsetY=3;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" vertex="1">
+            <mxGeometry x="74.0" y="589.0" width="440" height="78" as="geometry" />
+          </mxCell>
+        </UserObject>
+        <mxCell id="e3" edge="1" parent="2" value="" source="vKeep" target="vLoop" style="edgeStyle=none;noEdgeStyle=1;rounded=1;strokeWidth=1.6;strokeColor=#334155;endArrow=block;endFill=1;fontSize=13;fontColor=#1E3A5F;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=0;entryX=0.5;entryY=1;exitPerimeter=0;entryPerimeter=0;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <UserObject id="vEmit" label="Re-sort, update the best and record progress&#10;Include local trials in the evaluation count" mermaidId="n:Emit" mermaidBaseStyle="fillColor=#E6F4F2;strokeColor=#0F766E;fontColor=#003733;strokeWidth=1.6;fontSize=14;whiteSpace=wrap;shadow=1;shadowOpacity=6;shadowOffsetX=3;shadowOffsetY=3;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;">
+          <mxCell parent="2" style="fillColor=#E6F4F2;strokeColor=#0F766E;fontColor=#003733;strokeWidth=1.6;fontSize=14;whiteSpace=wrap;shadow=1;shadowOpacity=6;shadowOffsetX=3;shadowOffsetY=3;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" vertex="1">
+            <mxGeometry x="74.0" y="737.0" width="440" height="76" as="geometry" />
+          </mxCell>
+        </UserObject>
+        <mxCell id="e4" edge="1" parent="2" value="No" source="vLoop" target="vEmit" style="edgeStyle=none;noEdgeStyle=1;rounded=1;strokeWidth=1.6;strokeColor=#334155;endArrow=block;endFill=1;fontSize=13;fontColor=#1E3A5F;labelBackgroundColor=#FFFFFF;exitX=0;exitY=0.5;entryX=0;entryY=0.5;exitPerimeter=0;entryPerimeter=0;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="16" y="483" />
+              <mxPoint x="16" y="775" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <UserObject id="vStop" label="Ideal score, budget,&#10;cancellation or&#10;generation limit?" mermaidId="n:Stop" mermaidBaseStyle="shape=rhombus;whiteSpace=nowrap;fillColor=#FEF3C7;strokeColor=#D97706;fontColor=#78350F;strokeWidth=1.6;fontSize=14;whiteSpace=wrap;shadow=1;shadowOpacity=6;shadowOffsetX=3;shadowOffsetY=3;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;">
+          <mxCell parent="2" style="shape=rhombus;whiteSpace=nowrap;fillColor=#FEF3C7;strokeColor=#D97706;fontColor=#78350F;strokeWidth=1.6;fontSize=14;whiteSpace=wrap;shadow=1;shadowOpacity=6;shadowOffsetX=3;shadowOffsetY=3;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" vertex="1">
+            <mxGeometry x="140.0" y="849.0" width="308" height="150" as="geometry" />
+          </mxCell>
+        </UserObject>
+        <mxCell id="e5" edge="1" parent="2" value="" source="vEmit" target="vStop" style="edgeStyle=none;noEdgeStyle=1;rounded=1;strokeWidth=1.6;strokeColor=#334155;endArrow=block;endFill=1;fontSize=13;fontColor=#1E3A5F;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=1;entryX=0.5;entryY=0;exitPerimeter=0;entryPerimeter=0;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <UserObject id="vDone" label="Return best timetable, history,&#10;constraint details and metrics" mermaidId="n:Done" mermaidBaseStyle="rounded=1;arcSize=50;fillColor=#0F766E;strokeColor=#003733;fontColor=#FFFFFF;strokeWidth=1.6;fontSize=14;whiteSpace=wrap;shadow=1;shadowOpacity=6;shadowOffsetX=3;shadowOffsetY=3;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;">
+          <mxCell parent="2" style="rounded=1;arcSize=50;fillColor=#0F766E;strokeColor=#003733;fontColor=#FFFFFF;strokeWidth=1.6;fontSize=14;whiteSpace=wrap;shadow=1;shadowOpacity=6;shadowOffsetX=3;shadowOffsetY=3;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" vertex="1">
+            <mxGeometry x="76.5" y="1055.0" width="435" height="80" as="geometry" />
+          </mxCell>
+        </UserObject>
+        <mxCell id="e6" edge="1" parent="2" value="Yes" source="vStop" target="vDone" style="edgeStyle=none;noEdgeStyle=1;rounded=1;strokeWidth=1.6;strokeColor=#334155;endArrow=block;endFill=1;fontSize=13;fontColor=#1E3A5F;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=1;entryX=0.5;entryY=0;exitPerimeter=0;entryPerimeter=0;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <UserObject id="vGA" label="Next GA generation • copy elites&#10;Select parents, cross and mutate&#10;Evaluate each child and sort the population" mermaidId="n:GA" mermaidBaseStyle="fillColor=#EBF1FF;strokeColor=#1E3A5F;fontColor=#001C3B;strokeWidth=1.6;fontSize=14;whiteSpace=wrap;shadow=1;shadowOpacity=6;shadowOffsetX=3;shadowOffsetY=3;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;">
+          <mxCell parent="2" style="fillColor=#EBF1FF;strokeColor=#1E3A5F;fontColor=#001C3B;strokeWidth=1.6;fontSize=14;whiteSpace=wrap;shadow=1;shadowOpacity=6;shadowOffsetX=3;shadowOffsetY=3;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" vertex="1">
+            <mxGeometry x="633.0" y="1045.0" width="448" height="100" as="geometry" />
+          </mxCell>
+        </UserObject>
+        <mxCell id="e7" edge="1" parent="2" value="No" source="vStop" target="vGA" style="edgeStyle=none;noEdgeStyle=1;rounded=1;strokeWidth=1.6;strokeColor=#334155;endArrow=block;endFill=1;fontSize=13;fontColor=#1E3A5F;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.5;entryX=0.5;entryY=1;exitPerimeter=0;entryPerimeter=0;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="562" y="924" />
+              <mxPoint x="562" y="1175" />
+              <mxPoint x="857" y="1175" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e8" edge="1" parent="2" value="" source="vGA" target="vSelect" style="edgeStyle=none;noEdgeStyle=1;rounded=1;strokeWidth=1.6;strokeColor=#334155;endArrow=block;endFill=1;fontSize=13;fontColor=#1E3A5F;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.5;entryX=0.5;entryY=0;exitPerimeter=0;entryPerimeter=0;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1110" y="1095" />
+              <mxPoint x="1110" y="52" />
+              <mxPoint x="535" y="52" />
+              <mxPoint x="535" y="252" />
+              <mxPoint x="294" y="252" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <UserObject id="vLocal" label="two_phase_local_search • one elite at a time" mermaidId="n:Local" mermaidBaseStyle="verticalAlign=top;spacingTop=8;fillColor=#FDF4FF;strokeColor=#E879F9;fontColor=#28253D;strokeWidth=1.6;fontSize=14;whiteSpace=wrap;shadow=1;shadowOpacity=6;shadowOffsetX=3;shadowOffsetY=3;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;shadow=0;strokeWidth=1;fontStyle=1;">
+          <mxCell parent="2" style="verticalAlign=top;spacingTop=8;fillColor=#FDF4FF;strokeColor=#E879F9;fontColor=#28253D;strokeWidth=1.6;fontSize=14;whiteSpace=wrap;shadow=1;shadowOpacity=6;shadowOffsetX=3;shadowOffsetY=3;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;shadow=0;strokeWidth=1;fontStyle=1;" vertex="1">
+            <mxGeometry x="599.0" y="79.0" width="478" height="942" as="geometry" />
+          </mxCell>
+        </UserObject>
+        <UserObject id="vClone" label="Clone the elite • share both limits across phases&#10;Default 10 steps, up to 12 probes per step" mermaidId="n:Clone" mermaidBaseStyle="fillColor=#E6F4F2;strokeColor=#0F766E;fontColor=#003733;strokeWidth=1.6;fontSize=14;whiteSpace=wrap;shadow=1;shadowOpacity=6;shadowOffsetX=3;shadowOffsetY=3;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;">
+          <mxCell parent="2" style="fillColor=#E6F4F2;strokeColor=#0F766E;fontColor=#003733;strokeWidth=1.6;fontSize=14;whiteSpace=wrap;shadow=1;shadowOpacity=6;shadowOffsetX=3;shadowOffsetY=3;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" vertex="1">
+            <mxGeometry x="641.0" y="132.0" width="394" height="68" as="geometry" />
+          </mxCell>
+        </UserObject>
+        <UserObject id="vHard" label="Hard clashes&#10;remaining?" mermaidId="n:Hard" mermaidBaseStyle="shape=rhombus;whiteSpace=nowrap;fillColor=#FEF3C7;strokeColor=#D97706;fontColor=#78350F;strokeWidth=1.6;fontSize=14;whiteSpace=wrap;shadow=1;shadowOpacity=6;shadowOffsetX=3;shadowOffsetY=3;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;">
+          <mxCell parent="2" style="shape=rhombus;whiteSpace=nowrap;fillColor=#FEF3C7;strokeColor=#D97706;fontColor=#78350F;strokeWidth=1.6;fontSize=14;whiteSpace=wrap;shadow=1;shadowOpacity=6;shadowOffsetX=3;shadowOffsetY=3;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" vertex="1">
+            <mxGeometry x="715.0" y="230.0" width="246" height="106" as="geometry" />
+          </mxCell>
+        </UserObject>
+        <UserObject id="vRepair" label="Phase 1 • choose a clashing index&#10;Try a new time and an allowed room&#10;Keep the first move reducing H" mermaidId="n:Repair" mermaidBaseStyle="fillColor=#FEE2E2;strokeColor=#DC2626;fontColor=#7F1D1D;strokeWidth=1.6;fontSize=14;whiteSpace=wrap;shadow=1;shadowOpacity=6;shadowOffsetX=3;shadowOffsetY=3;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;">
+          <mxCell parent="2" style="fillColor=#FEE2E2;strokeColor=#DC2626;fontColor=#7F1D1D;strokeWidth=1.6;fontSize=14;whiteSpace=wrap;shadow=1;shadowOpacity=6;shadowOffsetX=3;shadowOffsetY=3;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" vertex="1">
+            <mxGeometry x="644.0" y="370.0" width="388" height="94" as="geometry" />
+          </mxCell>
+        </UserObject>
+        <UserObject id="vHill" label="Phase 2 • if H = 0 and S &gt; 0&#10;Choose a soft_issue_indices entry&#10;Keep the first move with H = 0 and lower S" mermaidId="n:Hill" mermaidBaseStyle="fillColor=#DCFCE7;strokeColor=#15803D;fontColor=#14532D;strokeWidth=1.6;fontSize=14;whiteSpace=wrap;shadow=1;shadowOpacity=6;shadowOffsetX=3;shadowOffsetY=3;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;">
+          <mxCell parent="2" style="fillColor=#DCFCE7;strokeColor=#15803D;fontColor=#14532D;strokeWidth=1.6;fontSize=14;whiteSpace=wrap;shadow=1;shadowOpacity=6;shadowOffsetX=3;shadowOffsetY=3;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" vertex="1">
+            <mxGeometry x="644.0" y="519.0" width="388" height="98" as="geometry" />
+          </mxCell>
+        </UserObject>
+        <UserObject id="vProbe" label="For either phase, skip unchanged assignments&#10;Count each trial evaluated, restore rejected genes&#10;End step on improvement or probe limit" mermaidId="n:Probe" mermaidBaseStyle="fillColor=#E6F4F2;strokeColor=#0F766E;fontColor=#003733;strokeWidth=1.6;fontSize=14;whiteSpace=wrap;shadow=1;shadowOpacity=6;shadowOffsetX=3;shadowOffsetY=3;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;">
+          <mxCell parent="2" style="fillColor=#E6F4F2;strokeColor=#0F766E;fontColor=#003733;strokeWidth=1.6;fontSize=14;whiteSpace=wrap;shadow=1;shadowOpacity=6;shadowOffsetX=3;shadowOffsetY=3;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" vertex="1">
+            <mxGeometry x="643.0" y="665.0" width="390" height="98" as="geometry" />
+          </mxCell>
+        </UserObject>
+        <UserObject id="vMore" label="More steps, budget&#10;and issues, with no&#10;cancellation?" mermaidId="n:More" mermaidBaseStyle="shape=rhombus;whiteSpace=nowrap;fillColor=#FEF3C7;strokeColor=#D97706;fontColor=#78350F;strokeWidth=1.6;fontSize=14;whiteSpace=wrap;shadow=1;shadowOpacity=6;shadowOffsetX=3;shadowOffsetY=3;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;">
+          <mxCell parent="2" style="shape=rhombus;whiteSpace=nowrap;fillColor=#FEF3C7;strokeColor=#D97706;fontColor=#78350F;strokeWidth=1.6;fontSize=14;whiteSpace=wrap;shadow=1;shadowOpacity=6;shadowOffsetX=3;shadowOffsetY=3;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" vertex="1">
+            <mxGeometry x="668.0" y="802.0" width="340" height="150" as="geometry" />
+          </mxCell>
+        </UserObject>
+        <mxCell id="e9" edge="1" parent="2" value="Yes" source="vLoop" target="vClone" style="edgeStyle=none;noEdgeStyle=1;rounded=1;strokeWidth=1.6;strokeColor=#334155;endArrow=block;endFill=1;fontSize=13;fontColor=#1E3A5F;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.5;entryX=0;entryY=0.5;exitPerimeter=0;entryPerimeter=0;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="549" y="483" />
+              <mxPoint x="549" y="166" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e10" edge="1" parent="2" value="" source="vClone" target="vHard" style="edgeStyle=none;noEdgeStyle=1;rounded=1;strokeWidth=1.6;strokeColor=#334155;endArrow=block;endFill=1;fontSize=13;fontColor=#1E3A5F;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=1;entryX=0;entryY=0.5;exitPerimeter=0;entryPerimeter=0;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="838" y="212" />
+              <mxPoint x="680" y="212" />
+              <mxPoint x="680" y="283" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e11" edge="1" parent="2" value="Yes" source="vHard" target="vRepair" style="edgeStyle=none;noEdgeStyle=1;rounded=1;strokeWidth=1.6;strokeColor=#334155;endArrow=block;endFill=1;fontSize=13;fontColor=#1E3A5F;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=1;entryX=0.5;entryY=0;exitPerimeter=0;entryPerimeter=0;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e12" edge="1" parent="2" value="No" source="vHard" target="vHill" style="edgeStyle=none;noEdgeStyle=1;rounded=1;strokeWidth=1.6;strokeColor=#334155;endArrow=block;endFill=1;fontSize=13;fontColor=#1E3A5F;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.5;entryX=1;entryY=0.5;exitPerimeter=0;entryPerimeter=0;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1046" y="283" />
+              <mxPoint x="1046" y="568" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e13" edge="1" parent="2" value="" source="vRepair" target="vProbe" style="edgeStyle=none;noEdgeStyle=1;rounded=1;strokeWidth=1.6;strokeColor=#334155;endArrow=block;endFill=1;fontSize=13;fontColor=#1E3A5F;labelBackgroundColor=#FFFFFF;exitX=0;exitY=0.5;entryX=0;entryY=0.5;exitPerimeter=0;entryPerimeter=0;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="624" y="417" />
+              <mxPoint x="624" y="714" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e14" edge="1" parent="2" value="" source="vHill" target="vProbe" style="edgeStyle=none;noEdgeStyle=1;rounded=1;strokeWidth=1.6;strokeColor=#334155;endArrow=block;endFill=1;fontSize=13;fontColor=#1E3A5F;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=1;entryX=0.5;entryY=0;exitPerimeter=0;entryPerimeter=0;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e15" edge="1" parent="2" value="" source="vProbe" target="vMore" style="edgeStyle=none;noEdgeStyle=1;rounded=1;strokeWidth=1.6;strokeColor=#334155;endArrow=block;endFill=1;fontSize=13;fontColor=#1E3A5F;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=1;entryX=0.5;entryY=0;exitPerimeter=0;entryPerimeter=0;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e16" edge="1" parent="2" value="Yes" source="vMore" target="vHard" style="edgeStyle=none;noEdgeStyle=1;rounded=1;strokeWidth=1.6;strokeColor=#334155;endArrow=block;endFill=1;fontSize=13;fontColor=#1E3A5F;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.5;entryX=0.5;entryY=0;exitPerimeter=0;entryPerimeter=0;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1070" y="877" />
+              <mxPoint x="1070" y="215" />
+              <mxPoint x="838" y="215" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e17" edge="1" parent="2" value="No" source="vMore" target="vKeep" style="edgeStyle=none;noEdgeStyle=1;rounded=1;strokeWidth=1.6;strokeColor=#334155;endArrow=block;endFill=1;fontSize=13;fontColor=#1E3A5F;labelBackgroundColor=#FFFFFF;exitX=0;exitY=0.5;entryX=1;entryY=0.5;exitPerimeter=0;entryPerimeter=0;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="562" y="877" />
+              <mxPoint x="562" y="628" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

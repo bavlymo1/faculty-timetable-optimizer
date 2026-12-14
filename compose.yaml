@@ -1,0 +1,29 @@
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: faculty-timetable-optimizer:latest
+    container_name: faculty-timetable-optimizer
+    ports:
+      - "127.0.0.1:8010:8000"
+    environment:
+      TIMETABLE_DB_PATH: /app/data/jobs.sqlite3
+    volumes:
+      - timetable_data:/app/data
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; opener = urllib.request.build_opener(urllib.request.ProxyHandler({})); r = opener.open('http://127.0.0.1:8000/api/health', timeout=2); raise SystemExit(0 if r.status == 200 else 1)",
+        ]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 10s
+    restart: unless-stopped
+
+volumes:
+  timetable_data:

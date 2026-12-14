@@ -1,0 +1,450 @@
+{
+  "courses": [
+    {
+      "id": "C1",
+      "name": "Course 1",
+      "department": "SE"
+    },
+    {
+      "id": "C2",
+      "name": "Course 2",
+      "department": "IS"
+    },
+    {
+      "id": "C3",
+      "name": "Course 3",
+      "department": "SE"
+    },
+    {
+      "id": "C4",
+      "name": "Course 4",
+      "department": "IS"
+    },
+    {
+      "id": "C5",
+      "name": "Course 5",
+      "department": "SE"
+    },
+    {
+      "id": "C6",
+      "name": "Course 6",
+      "department": "IS"
+    },
+    {
+      "id": "C7",
+      "name": "Course 7",
+      "department": "SE"
+    },
+    {
+      "id": "C8",
+      "name": "Course 8",
+      "department": "IS"
+    },
+    {
+      "id": "C9",
+      "name": "Course 9",
+      "department": "SE"
+    },
+    {
+      "id": "C10",
+      "name": "Course 10",
+      "department": "IS"
+    },
+    {
+      "id": "C11",
+      "name": "Course 11",
+      "department": "SE"
+    },
+    {
+      "id": "C12",
+      "name": "Course 12",
+      "department": "IS"
+    }
+  ],
+  "lecturers": [
+    {
+      "id": "L1",
+      "name": "Lecturer 1",
+      "department": "SE"
+    },
+    {
+      "id": "L2",
+      "name": "Lecturer 2",
+      "department": "IS"
+    },
+    {
+      "id": "L3",
+      "name": "Lecturer 3",
+      "department": "SE"
+    },
+    {
+      "id": "L4",
+      "name": "Lecturer 4",
+      "department": "IS"
+    },
+    {
+      "id": "L5",
+      "name": "Lecturer 5",
+      "department": "SE"
+    },
+    {
+      "id": "L6",
+      "name": "Lecturer 6",
+      "department": "IS"
+    },
+    {
+      "id": "L7",
+      "name": "Lecturer 7",
+      "department": "SE"
+    },
+    {
+      "id": "L8",
+      "name": "Lecturer 8",
+      "department": "IS"
+    },
+    {
+      "id": "L9",
+      "name": "Lecturer 9",
+      "department": "SE"
+    },
+    {
+      "id": "L10",
+      "name": "Lecturer 10",
+      "department": "IS"
+    },
+    {
+      "id": "L11",
+      "name": "Lecturer 11",
+      "department": "SE"
+    },
+    {
+      "id": "L12",
+      "name": "Lecturer 12",
+      "department": "IS"
+    }
+  ],
+  "rooms": [
+    {
+      "id": "R1",
+      "name": "Room 1"
+    },
+    {
+      "id": "R2",
+      "name": "Room 2"
+    },
+    {
+      "id": "R3",
+      "name": "Room 3"
+    },
+    {
+      "id": "R4",
+      "name": "Room 4"
+    },
+    {
+      "id": "R5",
+      "name": "Room 5"
+    },
+    {
+      "id": "R6",
+      "name": "Room 6"
+    }
+  ],
+  "student_groups": [
+    {
+      "id": "G1",
+      "name": "Group 1",
+      "mandatory_course_ids": [
+        "C1"
+      ]
+    },
+    {
+      "id": "G2",
+      "name": "Group 2",
+      "mandatory_course_ids": [
+        "C2"
+      ]
+    },
+    {
+      "id": "G3",
+      "name": "Group 3",
+      "mandatory_course_ids": [
+        "C3"
+      ]
+    },
+    {
+      "id": "G4",
+      "name": "Group 4",
+      "mandatory_course_ids": [
+        "C4"
+      ]
+    },
+    {
+      "id": "G5",
+      "name": "Group 5",
+      "mandatory_course_ids": [
+        "C5"
+      ]
+    },
+    {
+      "id": "G6",
+      "name": "Group 6",
+      "mandatory_course_ids": [
+        "C6"
+      ]
+    },
+    {
+      "id": "G7",
+      "name": "Group 7",
+      "mandatory_course_ids": [
+        "C7"
+      ]
+    },
+    {
+      "id": "G8",
+      "name": "Group 8",
+      "mandatory_course_ids": [
+        "C8"
+      ]
+    },
+    {
+      "id": "G9",
+      "name": "Group 9",
+      "mandatory_course_ids": [
+        "C9"
+      ]
+    },
+    {
+      "id": "G10",
+      "name": "Group 10",
+      "mandatory_course_ids": [
+        "C10"
+      ]
+    },
+    {
+      "id": "G11",
+      "name": "Group 11",
+      "mandatory_course_ids": [
+        "C11"
+      ]
+    },
+    {
+      "id": "G12",
+      "name": "Group 12",
+      "mandatory_course_ids": [
+        "C12"
+      ]
+    }
+  ],
+  "elective_pairs": [
+    [
+      "C1",
+      "C2"
+    ],
+    [
+      "C3",
+      "C4"
+    ],
+    [
+      "C5",
+      "C6"
+    ],
+    [
+      "C7",
+      "C8"
+    ],
+    [
+      "C9",
+      "C10"
+    ],
+    [
+      "C11",
+      "C12"
+    ]
+  ],
+  "requirements_matrix": {
+    "L1": {
+      "C1": 2,
+      "C2": 0,
+      "C3": 0,
+      "C4": 0,
+      "C5": 0,
+      "C6": 0,
+      "C7": 0,
+      "C8": 0,
+      "C9": 0,
+      "C10": 0,
+      "C11": 0,
+      "C12": 0
+    },
+    "L2": {
+      "C1": 0,
+      "C2": 2,
+      "C3": 0,
+      "C4": 0,
+      "C5": 0,
+      "C6": 0,
+      "C7": 0,
+      "C8": 0,
+      "C9": 0,
+      "C10": 0,
+      "C11": 0,
+      "C12": 0
+    },
+    "L3": {
+      "C1": 0,
+      "C2": 0,
+      "C3": 2,
+      "C4": 0,
+      "C5": 0,
+      "C6": 0,
+      "C7": 0,
+      "C8": 0,
+      "C9": 0,
+      "C10": 0,
+      "C11": 0,
+      "C12": 0
+    },
+    "L4": {
+      "C1": 0,
+      "C2": 0,
+      "C3": 0,
+      "C4": 2,
+      "C5": 0,
+      "C6": 0,
+      "C7": 0,
+      "C8": 0,
+      "C9": 0,
+      "C10": 0,
+      "C11": 0,
+      "C12": 0
+    },
+    "L5": {
+      "C1": 0,
+      "C2": 0,
+      "C3": 0,
+      "C4": 0,
+      "C5": 2,
+      "C6": 0,
+      "C7": 0,
+      "C8": 0,
+      "C9": 0,
+      "C10": 0,
+      "C11": 0,
+      "C12": 0
+    },
+    "L6": {
+      "C1": 0,
+      "C2": 0,
+      "C3": 0,
+      "C4": 0,
+      "C5": 0,
+      "C6": 2,
+      "C7": 0,
+      "C8": 0,
+      "C9": 0,
+      "C10": 0,
+      "C11": 0,
+      "C12": 0
+    },
+    "L7": {
+      "C1": 0,
+      "C2": 0,
+      "C3": 0,
+      "C4": 0,
+      "C5": 0,
+      "C6": 0,
+      "C7": 2,
+      "C8": 0,
+      "C9": 0,
+      "C10": 0,
+      "C11": 0,
+      "C12": 0
+    },
+    "L8": {
+      "C1": 0,
+      "C2": 0,
+      "C3": 0,
+      "C4": 0,
+      "C5": 0,
+      "C6": 0,
+      "C7": 0,
+      "C8": 2,
+      "C9": 0,
+      "C10": 0,
+      "C11": 0,
+      "C12": 0
+    },
+    "L9": {
+      "C1": 0,
+      "C2": 0,
+      "C3": 0,
+      "C4": 0,
+      "C5": 0,
+      "C6": 0,
+      "C7": 0,
+      "C8": 0,
+      "C9": 2,
+      "C10": 0,
+      "C11": 0,
+      "C12": 0
+    },
+    "L10": {
+      "C1": 0,
+      "C2": 0,
+      "C3": 0,
+      "C4": 0,
+      "C5": 0,
+      "C6": 0,
+      "C7": 0,
+      "C8": 0,
+      "C9": 0,
+      "C10": 2,
+      "C11": 0,
+      "C12": 0
+    },
+    "L11": {
+      "C1": 0,
+      "C2": 0,
+      "C3": 0,
+      "C4": 0,
+      "C5": 0,
+      "C6": 0,
+      "C7": 0,
+      "C8": 0,
+      "C9": 0,
+      "C10": 0,
+      "C11": 2,
+      "C12": 0
+    },
+    "L12": {
+      "C1": 0,
+      "C2": 0,
+      "C3": 0,
+      "C4": 0,
+      "C5": 0,
+      "C6": 0,
+      "C7": 0,
+      "C8": 0,
+      "C9": 0,
+      "C10": 0,
+      "C11": 0,
+      "C12": 2
+    }
+  },
+  "working_schedule": {
+    "days": [
+      "Sunday",
+      "Monday",
+      "Tuesday",
+      "Wednesday",
+      "Thursday"
+    ],
+    "slots": [
+      "09:00",
+      "10:00",
+      "11:00",
+      "12:00",
+      "13:00"
+    ]
+  }
+}

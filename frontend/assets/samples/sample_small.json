@@ -1,0 +1,80 @@
+{
+  "courses": [
+    {
+      "id": "C1",
+      "name": "Course 1",
+      "department": "SE"
+    },
+    {
+      "id": "C2",
+      "name": "Course 2",
+      "department": "IS"
+    }
+  ],
+  "lecturers": [
+    {
+      "id": "L1",
+      "name": "Lecturer 1",
+      "department": "SE"
+    },
+    {
+      "id": "L2",
+      "name": "Lecturer 2",
+      "department": "IS"
+    }
+  ],
+  "rooms": [
+    {
+      "id": "R1",
+      "name": "Room 1"
+    }
+  ],
+  "student_groups": [
+    {
+      "id": "G1",
+      "name": "Group 1",
+      "mandatory_course_ids": [
+        "C1"
+      ]
+    },
+    {
+      "id": "G2",
+      "name": "Group 2",
+      "mandatory_course_ids": [
+        "C2"
+      ]
+    }
+  ],
+  "elective_pairs": [
+    [
+      "C1",
+      "C2"
+    ]
+  ],
+  "requirements_matrix": {
+    "L1": {
+      "C1": 2,
+      "C2": 0
+    },
+    "L2": {
+      "C1": 0,
+      "C2": 2
+    }
+  },
+  "working_schedule": {
+    "days": [
+      "Sunday",
+      "Monday",
+      "Tuesday",
+      "Wednesday",
+      "Thursday"
+    ],
+    "slots": [
+      "09:00",
+      "10:00",
+      "11:00",
+      "12:00",
+      "13:00"
+    ]
+  }
+}

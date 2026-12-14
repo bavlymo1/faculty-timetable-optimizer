@@ -5,6 +5,8 @@ __pycache__/
 .pytest_cache/
 .coverage
 htmlcov/
+backend/data/
+*.sqlite3*
 
 # Flutter
 .dart_tool/
@@ -31,3 +33,8 @@ Thumbs.db
 
 # Logs
 *.log
+
+# Local submission exports and editor files
+/submission/
+/frontend/devtools_options.yaml
+*.drawio.bkp
