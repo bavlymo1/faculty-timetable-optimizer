@@ -1158,7 +1158,15 @@ abstract final class ProblemValidator {
       }
     }
 
-    if (schedule.slots.isEmpty) {
+    validateSlots(schedule.slots, duration, errors);
+  }
+
+  static void validateSlots(
+    List<String> slots,
+    int duration,
+    List<ValidationIssue> errors,
+  ) {
+    if (slots.isEmpty) {
       errors.add(
         const ValidationIssue(
           code: 'min_items',
@@ -1172,8 +1180,8 @@ abstract final class ProblemValidator {
       int? prevEndMinutes;
       var reportedUnsorted = false;
 
-      for (var i = 0; i < schedule.slots.length; i++) {
-        final slot = schedule.slots[i];
+      for (var i = 0; i < slots.length; i++) {
+        final slot = slots[i];
         final slotPath = 'working_schedule.slots[$i]';
         if (!slotPattern.hasMatch(slot)) {
           errors.add(

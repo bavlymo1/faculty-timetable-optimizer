@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import random
+import re
 from collections.abc import Mapping, Sequence
 from typing import Any
 
@@ -15,6 +16,18 @@ from .entities import (
     StudentGroup,
     WorkingSchedule,
 )
+
+
+SLOT_PATTERN = re.compile(r"^(?:[01][0-9]|2[0-3]):00$")
+
+
+def slot_interval_error(slot: str, previous: str | None, duration: int) -> str | None:
+    start = int(slot[:2]) * 60
+    if start + duration > 24 * 60:
+        return "slot_exceeds_day"
+    if previous is not None and start < int(previous[:2]) * 60 + duration:
+        return "overlapping_slots"
+    return None
 
 
 def _require_strict_int(value: Any, context: str) -> int:
@@ -68,6 +81,15 @@ class TimetableProblem:
             or self.working_schedule.slot_minutes not in (60, 120)
         ):
             raise ValueError("Working schedule slot_minutes must be 60 or 120.")
+
+        previous = None
+        for slot in self.working_schedule.slots:
+            if not SLOT_PATTERN.fullmatch(slot):
+                raise ValueError(f"Invalid time slot {slot!r}.")
+            error = slot_interval_error(slot, previous, self.working_schedule.slot_minutes or 60)
+            if error:
+                raise ValueError(f"{error}: {slot}")
+            previous = slot
 
         _ensure_unique_ids(self.courses, "course")
         _ensure_unique_ids(self.lecturers, "lecturer")
@@ -232,6 +254,10 @@ class TimetableProblem:
         """Construct a TimetableProblem from an OpenAPI Problem dictionary."""
         if not isinstance(data, Mapping):
             raise ValueError("Problem payload must be a mapping.")
+
+        for item in data["courses"]:
+            if "allowed_room_ids" in item and item["allowed_room_ids"] is None:
+                raise ValueError("allowed_room_ids cannot be null.")
 
         courses = [
             Course(

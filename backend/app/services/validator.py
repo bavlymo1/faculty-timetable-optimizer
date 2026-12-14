@@ -8,8 +8,9 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
 
+from app.domain.problem import SLOT_PATTERN, slot_interval_error
+
 ID_PATTERN = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
-SLOT_PATTERN = re.compile(r"^(?:[01][0-9]|2[0-3]):00$")
 VALID_DAYS: tuple[str, ...] = (
     "Sunday",
     "Monday",
@@ -458,7 +459,6 @@ def validate_problem(problem_data: Mapping[str, Any]) -> ValidationReport:
     else:
         seen_slots: set[str] = set()
         prev_valid_slot: str | None = None
-        prev_end_minutes: int | None = None
         reported_unsorted = False
         for idx, slot in enumerate(slots):
             slot_str = str(slot)
@@ -482,8 +482,8 @@ def validate_problem(problem_data: Mapping[str, Any]) -> ValidationReport:
                 )
                 continue
             seen_slots.add(slot_str)
-            start_minutes = int(slot_str[:2]) * 60
-            if start_minutes + duration > 24 * 60:
+            interval_error = slot_interval_error(slot_str, prev_valid_slot, duration)
+            if interval_error == "slot_exceeds_day":
                 errors.append(
                     ValidationIssue(
                         code="slot_exceeds_day",
@@ -500,7 +500,7 @@ def validate_problem(problem_data: Mapping[str, Any]) -> ValidationReport:
                     )
                 )
                 reported_unsorted = True
-            elif prev_end_minutes is not None and start_minutes < prev_end_minutes:
+            elif interval_error == "overlapping_slots":
                 errors.append(
                     ValidationIssue(
                         code="overlapping_slots",
@@ -509,7 +509,6 @@ def validate_problem(problem_data: Mapping[str, Any]) -> ValidationReport:
                     )
                 )
             prev_valid_slot = slot_str
-            prev_end_minutes = start_minutes + duration
 
     # --- Capacity & Unscheduled Warnings ---
     total_raw_sessions = 0

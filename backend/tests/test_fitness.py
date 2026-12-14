@@ -637,6 +637,19 @@ def test_room_restrictions_and_slot_minutes_roundtrip_and_bounds() -> None:
         bad_chrom.validate_bounds(problem)
 
 
+def test_direct_problem_rejects_invalid_intervals_and_null_rooms():
+    data = _build_room_restricted_problem().to_dict()
+    for slots in (["08:00", "09:00"], ["23:00"]):
+        data["working_schedule"]["slots"] = slots
+        with pytest.raises(ValueError, match="slot"):
+            TimetableProblem.from_dict(data)
+    data["working_schedule"]["slots"] = ["22:00"]
+    TimetableProblem.from_dict(data)
+    data["courses"][0]["allowed_room_ids"] = None
+    with pytest.raises(ValueError, match="allowed_room_ids"):
+        TimetableProblem.from_dict(data)
+
+
 def test_swe_faculty_sample_parses_roundtrips_and_validates() -> None:
     """SWE Faculty dataset loads, round-trips 1:1, and passes validation."""
     from app.services.validator import validate_problem
@@ -656,7 +669,7 @@ def test_swe_faculty_sample_parses_roundtrips_and_validates() -> None:
     assert groups["IS451_LAB_Y3"] == {"Y3A", "Y3B"}
     assert groups["IS451_LEC_Y4"] == {"Y4A", "Y4B"}
     assert groups["HUM331_LEC"] == {"Y2"}
-    assert groups["CS361_LEC"] == groups["CS361_LAB"] == set()
+    assert groups["CS361_LEC"] == groups["CS361_LAB"] == {"Y4_AI"}
     assert raw["elective_pairs"] == [["CS361_LEC", "HUM331_LEC"], ["CS361_LAB", "HUM331_LEC"]]
     for course in problem.courses:
         expected = {"LAB3", "LAB4", "LAB7", "LABM"} if "_LAB" in course.id else {"H7", "H9", "H10"}
@@ -664,3 +677,9 @@ def test_swe_faculty_sample_parses_roundtrips_and_validates() -> None:
 
     chrom = TimetableChromosome.random(problem, random.Random(42))
     chrom.validate_bounds(problem)
+
+    for i, session in enumerate(problem.sessions):
+        if session.course_id in ("CS361_LEC", "CS361_LAB"):
+            chrom.genes[i] = (0, 0, chrom.genes[i][2])
+    details = FitnessEvaluator(problem).evaluate(chrom).constraint_details
+    assert any(d.resource_ids == ("Y4_AI",) for d in details)

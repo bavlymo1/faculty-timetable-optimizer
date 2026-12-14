@@ -261,6 +261,20 @@ void main() {
     );
 
     test(
+      'rejects overlapping and overnight slots without changing the schedule',
+      () {
+        final swe = _readSample('assets/samples/swe_faculty.json');
+        final cubit = ProblemSetupCubit(apiClient: _okApiClient(), initialProblem: swe);
+        addTearDown(cubit.close);
+        for (final slot in ['09:00', '23:00']) {
+          expect(cubit.addTimeSlot(slot), isFalse);
+          expect(cubit.state.problem, swe);
+        }
+        expect(cubit.addTimeSlot('22:00'), isTrue);
+      },
+    );
+
+    test(
       'preserves room restrictions, slot_minutes, and updates/guards room IDs',
       () {
         final swe = _readSample('assets/samples/swe_faculty.json');

@@ -904,8 +904,16 @@ def test_room_and_slot_validation(api_client, rooms, slots, duration, issue):
         assert issue in {error["code"] for error in result["errors"]}
 
 
-def test_optional_fields_reject_explicit_null(api_client):
+@pytest.mark.parametrize("model,field", [
+    ("CourseSchema", "allowed_room_ids"), ("WorkingScheduleSchema", "slot_minutes"),
+])
+def test_optional_fields_reject_explicit_null(api_client, model, field):
+    schema = api_client.app.openapi()["components"]["schemas"][model]
+    prop = schema["properties"][field]
+    assert field not in schema["required"]
+    assert "default" not in prop
+    assert prop["type"] == ("array" if model == "CourseSchema" else "integer")
     data = _read_json(SAMPLES_DIR / "sample_small.json")
-    data["courses"][0]["allowed_room_ids"] = None
-    data["working_schedule"]["slot_minutes"] = None
+    target = data["courses"][0] if model == "CourseSchema" else data["working_schedule"]
+    target[field] = None
     assert api_client.post("/api/validate", json=data).status_code == 422

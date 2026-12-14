@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import Any, Literal
 
+from pydantic.json_schema import SkipJsonSchema
 from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictFloat, StrictInt, field_validator, model_serializer
 
 
@@ -33,7 +34,7 @@ class CourseSchema(_ProblemFields):
     id: str
     name: str
     department: str
-    allowed_room_ids: list[str] | None = None
+    allowed_room_ids: list[str] | SkipJsonSchema[None] = Field(default_factory=lambda: None)
 
 
 class LecturerSchema(_StrictModel):
@@ -56,7 +57,7 @@ class StudentGroupSchema(_StrictModel):
 class WorkingScheduleSchema(_ProblemFields):
     days: list[str]
     slots: list[str]
-    slot_minutes: StrictInt | None = None
+    slot_minutes: StrictInt | SkipJsonSchema[None] = Field(default_factory=lambda: None)
 
 
 class ProblemSchema(_StrictModel):

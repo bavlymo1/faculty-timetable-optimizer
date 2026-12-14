@@ -819,6 +819,17 @@ class ProblemSetupCubit extends Cubit<ProblemSetupState> {
       ..add(trimmed)
       ..sort();
 
+    final errors = <ValidationIssue>[];
+    ProblemValidator.validateSlots(
+      nextSlots,
+      state.problem.workingSchedule.effectiveSlotMinutes,
+      errors,
+    );
+    if (errors.isNotEmpty) {
+      _emitError(errors.first.message);
+      return false;
+    }
+
     _commitProblem(
       state.problem.copyWith(
         workingSchedule: state.problem.workingSchedule.copyWith(

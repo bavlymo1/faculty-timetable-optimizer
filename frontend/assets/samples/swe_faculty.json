@@ -847,6 +847,11 @@
         "IS451_LAB_Y4B",
         "HUM323_LEC_B"
       ]
+    },
+    {
+      "id": "Y4_AI",
+      "name": "Year 4 - AI elective",
+      "mandatory_course_ids": ["CS361_LEC", "CS361_LAB"]
     }
   ],
   "elective_pairs": [
