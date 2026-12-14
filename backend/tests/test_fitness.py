@@ -592,3 +592,75 @@ def test_domain_layer_has_no_web_or_upper_layer_imports() -> None:
                     f"{py_file.name} imports {module}"
                 )
                 assert node.level <= 1, f"{py_file.name} uses relative parent import"
+
+
+def _build_room_restricted_problem() -> TimetableProblem:
+    return TimetableProblem(
+        courses=[
+            Course("C1", "Lecture 1", "SWE", allowed_room_ids=("H1",)),
+            Course("C2", "Lab 1", "SWE", allowed_room_ids=("LAB1",)),
+            Course("C3", "Any Room", "SWE"),
+        ],
+        lecturers=[Lecturer("L1", "Dr. A", "SWE")],
+        rooms=[
+            Classroom("H1", "Hall 1"),
+            Classroom("LAB1", "Lab 1"),
+        ],
+        student_groups=[StudentGroup("G1", "Group 1", ("C1", "C2", "C3"))],
+        elective_pairs=[],
+        requirements_matrix={"L1": {"C1": 1, "C2": 1, "C3": 1}},
+        working_schedule=WorkingSchedule(
+            days=("Sunday", "Monday"),
+            slots=("08:00", "10:00"),
+            slot_minutes=120,
+        ),
+    )
+
+
+def test_room_restrictions_and_slot_minutes_roundtrip_and_bounds() -> None:
+    """Course.allowed_room_ids and WorkingSchedule.slot_minutes round-trip and restrict initialization/bounds."""
+    problem = _build_room_restricted_problem()
+    serialized = problem.to_dict()
+    assert serialized["courses"][0]["allowed_room_ids"] == ["H1"]
+    assert "allowed_room_ids" not in serialized["courses"][2]
+    assert serialized["working_schedule"]["slot_minutes"] == 120
+    assert TimetableProblem.from_dict(serialized).to_dict() == serialized
+
+    for seed in range(10):
+        chrom = TimetableChromosome.random(problem, random.Random(seed))
+        chrom.validate_bounds(problem)
+        assert chrom.genes[0][2] == 0  # C1 -> H1
+        assert chrom.genes[1][2] == 1  # C2 -> LAB1
+
+    bad_chrom = TimetableChromosome([(0, 0, 1), (0, 1, 1), (1, 0, 0)])  # C1 in LAB1
+    with pytest.raises(ValueError, match="allowed"):
+        bad_chrom.validate_bounds(problem)
+
+
+def test_swe_faculty_sample_parses_roundtrips_and_validates() -> None:
+    """SWE Faculty dataset loads, round-trips 1:1, and passes validation."""
+    from app.services.validator import validate_problem
+
+    raw = json.loads((SAMPLES_DIR / "swe_faculty.json").read_text(encoding="utf-8"))
+    report = validate_problem(raw)
+    assert report.valid is True
+    assert report.errors == ()
+    assert report.session_count == 55
+
+    problem = TimetableProblem.from_dict(raw)
+    assert problem.to_dict() == raw
+    assert problem.working_schedule.slot_minutes == 120
+    assert len(problem.lecturers) == 30
+    groups = {session.course_id: set(session.group_ids) for session in problem.sessions}
+    assert len(groups) == 55
+    assert groups["IS451_LAB_Y3"] == {"Y3A", "Y3B"}
+    assert groups["IS451_LEC_Y4"] == {"Y4A", "Y4B"}
+    assert groups["HUM331_LEC"] == {"Y2"}
+    assert groups["CS361_LEC"] == groups["CS361_LAB"] == set()
+    assert raw["elective_pairs"] == [["CS361_LEC", "HUM331_LEC"], ["CS361_LAB", "HUM331_LEC"]]
+    for course in problem.courses:
+        expected = {"LAB3", "LAB4", "LAB7", "LABM"} if "_LAB" in course.id else {"H7", "H9", "H10"}
+        assert set(course.allowed_room_ids) == expected
+
+    chrom = TimetableChromosome.random(problem, random.Random(42))
+    chrom.validate_bounds(problem)

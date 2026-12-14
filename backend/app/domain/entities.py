@@ -13,14 +13,26 @@ class Course:
     id: str
     name: str
     department: str
+    allowed_room_ids: tuple[str, ...] | None = None
 
-    def to_dict(self) -> dict[str, str]:
+    def __post_init__(self) -> None:
+        if self.allowed_room_ids is not None:
+            if not isinstance(self.allowed_room_ids, (list, tuple)) or not all(
+                isinstance(room, str) for room in self.allowed_room_ids
+            ):
+                raise ValueError("allowed_room_ids must be a list of room IDs.")
+            object.__setattr__(self, "allowed_room_ids", tuple(self.allowed_room_ids))
+
+    def to_dict(self) -> dict[str, Any]:
         """Serialize to OpenAPI Course schema."""
-        return {
+        data: dict[str, Any] = {
             "id": self.id,
             "name": self.name,
             "department": self.department,
         }
+        if self.allowed_room_ids is not None:
+            data["allowed_room_ids"] = list(self.allowed_room_ids)
+        return data
 
 
 @dataclass(frozen=True, slots=True)
@@ -93,10 +105,11 @@ class ElectivePair:
 
 @dataclass(frozen=True, slots=True)
 class WorkingSchedule:
-    """Dynamic weekly working days and hourly time slots."""
+    """Dynamic weekly working days and time slots."""
 
     days: tuple[str, ...]
     slots: tuple[str, ...]
+    slot_minutes: int | None = None
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "days", tuple(self.days))
@@ -110,17 +123,20 @@ class WorkingSchedule:
     def slots_per_day(self) -> int:
         return len(self.slots)
 
-    def to_dict(self) -> dict[str, list[str]]:
+    def to_dict(self) -> dict[str, Any]:
         """Serialize to OpenAPI WorkingSchedule schema."""
-        return {
+        data: dict[str, Any] = {
             "days": list(self.days),
             "slots": list(self.slots),
         }
+        if self.slot_minutes is not None:
+            data["slot_minutes"] = self.slot_minutes
+        return data
 
 
 @dataclass(frozen=True, slots=True)
 class SessionUnit:
-    """Atomic 1-hour teaching session derived from the requirements matrix."""
+    """Atomic teaching session derived from the requirements matrix."""
 
     session_id: str
     index: int
@@ -135,7 +151,7 @@ class SessionUnit:
 
 @dataclass(frozen=True, slots=True)
 class ScheduledAssignment:
-    """Decoded timetable placement for a single 1-hour session unit."""
+    """Decoded timetable placement for a single session unit."""
 
     session_id: str
     course_id: str

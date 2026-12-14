@@ -77,13 +77,12 @@ def mutate(
 
     num_days = problem.num_days
     slots_per_day = problem.slots_per_day
-    num_rooms = problem.num_rooms
     genes = mutated.genes
     for idx in range(len(genes)):
         if rng.random() < mutation_rate:
             genes[idx] = (
                 rng.randrange(num_days),
                 rng.randrange(slots_per_day),
-                rng.randrange(num_rooms),
+                problem.choose_room_index(idx, rng),
             )
     return mutated

@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
-from typing import Literal
+from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictFloat, StrictInt
+from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictFloat, StrictInt, field_validator, model_serializer
 
 
 class _StrictModel(BaseModel):
@@ -15,10 +15,25 @@ class HealthResponse(_StrictModel):
     status: Literal["ok"] = "ok"
 
 
-class CourseSchema(_StrictModel):
+class _ProblemFields(_StrictModel):
+    # Only optional input fields may be omitted. Job responses retain explicit nulls.
+    @field_validator("allowed_room_ids", "slot_minutes", check_fields=False)
+    @classmethod
+    def reject_null(cls, value: Any) -> Any:
+        if value is None:
+            raise ValueError("Omit optional fields instead of sending null.")
+        return value
+
+    @model_serializer(mode="wrap")
+    def serialize(self, handler):
+        return {k: v for k, v in handler(self).items() if v is not None}
+
+
+class CourseSchema(_ProblemFields):
     id: str
     name: str
     department: str
+    allowed_room_ids: list[str] | None = None
 
 
 class LecturerSchema(_StrictModel):
@@ -38,9 +53,10 @@ class StudentGroupSchema(_StrictModel):
     mandatory_course_ids: list[str]
 
 
-class WorkingScheduleSchema(_StrictModel):
+class WorkingScheduleSchema(_ProblemFields):
     days: list[str]
     slots: list[str]
+    slot_minutes: StrictInt | None = None
 
 
 class ProblemSchema(_StrictModel):

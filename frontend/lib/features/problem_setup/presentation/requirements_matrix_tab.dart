@@ -120,7 +120,7 @@ class _RequirementsMatrixTabState extends State<RequirementsMatrixTab> {
     _syncCellControllers(state);
 
     return SectionCard(
-      title: 'Lecturer × Course Teaching Hours',
+      title: 'Lecturer × Course Teaching Sessions',
       subtitle: 'Edit any cell (0 or greater). Nonzero assignments are highlighted; row and column totals update automatically.',
       trailing: Wrap(
         spacing: 12,
@@ -168,7 +168,7 @@ class _RequirementsMatrixTabState extends State<RequirementsMatrixTab> {
           ? const EmptyStatePanel(
               icon: Icons.grid_on_outlined,
               title: 'Courses and lecturers required',
-              description: 'Add at least one course and one lecturer in the Entities tab to edit teaching hours.',
+              description: 'Add at least one course and one lecturer in the Entities tab to edit teaching sessions.',
             )
           : Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -208,8 +208,8 @@ class _RequirementsMatrixTabState extends State<RequirementsMatrixTab> {
           Expanded(
             child: Text(
               hasSessions
-                  ? 'All teaching hour cells are non-negative integers (${problem.totalSessions} weekly session hours assigned).'
-                  : 'Assign at least 1 weekly teaching hour to enable optimization.',
+                  ? '${problem.totalSessions} weekly sessions, ${problem.totalTeachingHours} teaching hours at ${problem.workingSchedule.effectiveSlotMinutes} min/session.'
+                  : 'Assign at least 1 weekly teaching session to enable optimization.',
               style: textTheme.bodySmall?.copyWith(
                 color: hasSessions
                     ? AppColors.onSuccessContainer
@@ -461,7 +461,7 @@ class _RequirementsMatrixTabState extends State<RequirementsMatrixTab> {
               border: const Border(left: BorderSide(color: AppColors.border)),
             ),
             child: Text(
-              '$rowTotal hrs',
+              '$rowTotal',
               style: AppTheme.monoMedium.copyWith(
                 fontWeight: FontWeight.w600,
                 color: rowTotal > 0 ? AppColors.onSurface : AppColors.muted,
@@ -556,7 +556,7 @@ class _RequirementsMatrixTabState extends State<RequirementsMatrixTab> {
               width: courseColWidth,
               alignment: Alignment.center,
               child: Text(
-                '${columnTotals[course.id] ?? 0} hrs',
+                '${columnTotals[course.id] ?? 0}',
                 style: AppTheme.monoMedium.copyWith(
                   fontWeight: FontWeight.w600,
                   color: AppColors.primary,
@@ -571,7 +571,7 @@ class _RequirementsMatrixTabState extends State<RequirementsMatrixTab> {
               border: Border(left: BorderSide(color: AppColors.border)),
             ),
             child: Text(
-              '${problem.totalSessions} hrs',
+              '${problem.totalSessions}',
               style: AppTheme.monoMedium.copyWith(
                 color: AppColors.accent,
                 fontWeight: FontWeight.w600,

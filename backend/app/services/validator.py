@@ -147,13 +147,31 @@ def validate_problem(problem_data: Mapping[str, Any]) -> ValidationReport:
         require_department=True,
         errors=errors,
     )
-    _validate_entities(
+    room_ids = _validate_entities(
         items=rooms,
         collection_path="rooms",
         label="Room",
         require_department=False,
         errors=errors,
     )
+
+    for idx, course in enumerate(courses):
+        if not isinstance(course, Mapping) or "allowed_room_ids" not in course:
+            continue
+        allowed = course["allowed_room_ids"]
+        path = f"courses[{idx}].allowed_room_ids"
+        if not isinstance(allowed, (list, tuple)) or not allowed:
+            errors.append(ValidationIssue("min_items", path, "Choose at least one room."))
+            continue
+        seen_rooms: set[str] = set()
+        for j, rid in enumerate(allowed):
+            room_path = f"{path}[{j}]"
+            if not isinstance(rid, str) or rid not in room_ids:
+                errors.append(ValidationIssue("unknown_room", room_path, f'Unknown room "{rid}".'))
+            elif rid in seen_rooms:
+                errors.append(ValidationIssue("duplicate_room_id", room_path, f'Duplicate room "{rid}".'))
+            else:
+                seen_rooms.add(rid)
 
     # --- Matrix validation ---
     course_hours: dict[str, int] = {cid: 0 for cid in course_ids}
@@ -187,7 +205,7 @@ def validate_problem(problem_data: Mapping[str, Any]) -> ValidationReport:
                     ValidationIssue(
                         code="negative_hours",
                         path=f"requirements_matrix.{lecturer_id}.{course_id}",
-                        message=f"Session hours must be >= 0 (got {hours}).",
+                        message=f"Session counts must be >= 0 (got {hours}).",
                     )
                 )
             else:
@@ -312,7 +330,7 @@ def validate_problem(problem_data: Mapping[str, Any]) -> ValidationReport:
                         path=c_path,
                         message=(
                             f'Mandatory course "{cid_str}" for group "{group_id}" '
-                            "has 0 assigned hours in requirements matrix."
+                            "has 0 assigned sessions in requirements matrix."
                         ),
                     )
                 )
@@ -390,6 +408,12 @@ def validate_problem(problem_data: Mapping[str, Any]) -> ValidationReport:
     # --- Working Schedule ---
     days = list(schedule.get("days", ())) if isinstance(schedule, Mapping) else []
     slots = list(schedule.get("slots", ())) if isinstance(schedule, Mapping) else []
+    duration = schedule.get("slot_minutes", 60) if isinstance(schedule, Mapping) else 60
+    if type(duration) is not int or duration not in (60, 120):
+        errors.append(ValidationIssue(
+            "invalid_slot_minutes", "working_schedule.slot_minutes", "Slot duration must be 60 or 120."
+        ))
+        duration = 60
 
     if not days:
         errors.append(
@@ -434,6 +458,7 @@ def validate_problem(problem_data: Mapping[str, Any]) -> ValidationReport:
     else:
         seen_slots: set[str] = set()
         prev_valid_slot: str | None = None
+        prev_end_minutes: int | None = None
         reported_unsorted = False
         for idx, slot in enumerate(slots):
             slot_str = str(slot)
@@ -457,6 +482,15 @@ def validate_problem(problem_data: Mapping[str, Any]) -> ValidationReport:
                 )
                 continue
             seen_slots.add(slot_str)
+            start_minutes = int(slot_str[:2]) * 60
+            if start_minutes + duration > 24 * 60:
+                errors.append(
+                    ValidationIssue(
+                        code="slot_exceeds_day",
+                        path=slot_path,
+                        message=f'Time slot "{slot_str}" with {duration}-minute duration extends past 24:00.',
+                    )
+                )
             if not reported_unsorted and prev_valid_slot is not None and slot_str <= prev_valid_slot:
                 errors.append(
                     ValidationIssue(
@@ -466,7 +500,16 @@ def validate_problem(problem_data: Mapping[str, Any]) -> ValidationReport:
                     )
                 )
                 reported_unsorted = True
+            elif prev_end_minutes is not None and start_minutes < prev_end_minutes:
+                errors.append(
+                    ValidationIssue(
+                        code="overlapping_slots",
+                        path=slot_path,
+                        message=f'Time slot "{slot_str}" overlaps the preceding {duration}-minute slot.',
+                    )
+                )
             prev_valid_slot = slot_str
+            prev_end_minutes = start_minutes + duration
 
     # --- Capacity & Unscheduled Warnings ---
     total_raw_sessions = 0
@@ -536,7 +579,7 @@ def validate_problem(problem_data: Mapping[str, Any]) -> ValidationReport:
                 ValidationIssue(
                     code="unscheduled_course",
                     path=f"courses[{idx}]",
-                    message=f'Course "{cid}" has 0 assigned hours in requirements matrix.',
+                    message=f'Course "{cid}" has 0 assigned sessions in requirements matrix.',
                 )
             )
 

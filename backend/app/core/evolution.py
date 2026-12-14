@@ -55,9 +55,7 @@ def run_evolution(
     def evaluate_candidate(chromosome: TimetableChromosome) -> FitnessEvaluation:
         nonlocal evaluations_used
         evaluations_used += 1
-        return evaluator.evaluate(
-            chromosome, include_details=False, check_bounds=False
-        )
+        return evaluator.evaluate(chromosome, check_bounds=False)
 
     def record_and_emit(generation: int, best: EvaluatedIndividual) -> None:
         elapsed = _elapsed_ms(start_perf)
@@ -87,17 +85,16 @@ def run_evolution(
             )
 
     def build_result(
-        best_chromosome: TimetableChromosome,
+        winner: EvaluatedIndividual,
         generations: int,
         stop_reason: StopReason,
     ) -> OptimizationResult:
-        final_chromosome = best_chromosome.clone()
-        final_eval = evaluator.evaluate(final_chromosome, include_details=True)
+        final_chromosome = winner.chromosome.clone()
         assignments = tuple(final_chromosome.decode(problem))
         return OptimizationResult(
             algorithm=algorithm,
             best_chromosome=final_chromosome,
-            best_evaluation=final_eval,
+            best_evaluation=winner.evaluation,
             assignments=assignments,
             history=tuple(history),
             elapsed_ms=_elapsed_ms(start_perf),
@@ -157,15 +154,15 @@ def run_evolution(
 
     stop_reason = terminal_reason(best, cancelled=cancelled)
     if stop_reason is not None:
-        return build_result(best.chromosome, last_generation, stop_reason)
+        return build_result(best, last_generation, stop_reason)
 
     # --- Generations 1..max_generations ---
     for gen in range(1, cfg.max_generations + 1):
         if is_cancelled():
-            return build_result(best.chromosome, last_generation, StopReason.CANCELLED)
+            return build_result(best, last_generation, StopReason.CANCELLED)
         if remaining_budget() <= 0:
             return build_result(
-                best.chromosome, last_generation, StopReason.EVALUATION_BUDGET
+                best, last_generation, StopReason.EVALUATION_BUDGET
             )
 
         next_population = [
@@ -215,7 +212,7 @@ def run_evolution(
 
         if len(next_population) == cfg.elite_count and (cancelled or budget_exhausted):
             return build_result(
-                best.chromosome,
+                best,
                 last_generation,
                 StopReason.CANCELLED if cancelled else StopReason.EVALUATION_BUDGET,
             )
@@ -246,6 +243,6 @@ def run_evolution(
             best, cancelled=cancelled, budget_exhausted=budget_exhausted
         )
         if stop_reason is not None:
-            return build_result(best.chromosome, last_generation, stop_reason)
+            return build_result(best, last_generation, stop_reason)
 
-    return build_result(best.chromosome, last_generation, StopReason.MAX_GENERATIONS)
+    return build_result(best, last_generation, StopReason.MAX_GENERATIONS)

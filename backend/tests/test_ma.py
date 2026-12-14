@@ -435,3 +435,64 @@ def test_domain_and_core_layers_have_zero_web_imports() -> None:
                 assert not module.startswith(("app.services", "app.api")), (
                     f"{py_file} imports {module}"
                 )
+
+
+def test_local_search_and_ma_respect_room_restrictions_and_budget() -> None:
+    """Both local search phases and MA respect Course.allowed_room_ids and stay within budget."""
+    problem = TimetableProblem(
+        courses=[
+            Course("C1", "Lecture", "SWE", allowed_room_ids=("H1",)),
+            Course("C2", "Lab", "SWE", allowed_room_ids=("LAB1",)),
+        ],
+        lecturers=[Lecturer("L1", "Dr. A", "SWE")],
+        rooms=[Classroom("H1", "Hall 1"), Classroom("LAB1", "Lab 1")],
+        student_groups=[StudentGroup("G1", "Y1", ("C1", "C2"))],
+        elective_pairs=[],
+        requirements_matrix={"L1": {"C1": 2, "C2": 1}},
+        working_schedule=WorkingSchedule(
+            days=("Sunday",),
+            slots=("08:00", "10:00", "12:00", "14:00"),
+            slot_minutes=120,
+        ),
+    )
+    evaluator = FitnessEvaluator(problem)
+
+    for second_slot, hard in [(0, True), (3, False)]:
+        chrom = TimetableChromosome([(0, 0, 0), (0, second_slot, 0), (0, 2, 1)])
+        initial = evaluator.evaluate(chrom)
+        assert (initial.hard_violations > 0) == hard
+        assert not initial.is_optimal
+        outcome = two_phase_local_search(
+            problem=problem, chromosome=chrom, evaluation=initial, evaluator=evaluator,
+            rng=random.Random(7), max_evaluations=50,
+        )
+        outcome.chromosome.validate_bounds(problem)
+        assert 0 < outcome.evaluations_used <= 50
+
+    ma_res = run_ma(
+        problem,
+        EvolutionConfig(population_size=10, max_generations=20, evaluation_budget=300, seed=42),
+    )
+    assert ma_res.fitness_evaluations <= 300
+    for a in ma_res.assignments:
+        assert a.room_id == ("H1" if a.course_id == "C1" else "LAB1")
+
+
+@pytest.mark.parametrize("run", [run_ga, run_ma])
+def test_faculty_counts_every_evaluation_and_repeats(run, monkeypatch):
+    problem = _load_sample("swe_faculty.json")
+    config = EvolutionConfig(population_size=12, evaluation_budget=101, seed=42)
+    evaluate = FitnessEvaluator.evaluate
+    calls = 0
+
+    def counted(self, chromosome, **kwargs):
+        nonlocal calls
+        calls += 1
+        chromosome.validate_bounds(problem)
+        return evaluate(self, chromosome, **kwargs)
+
+    monkeypatch.setattr(FitnessEvaluator, "evaluate", counted)
+    result = run(problem, config)
+    assert calls == result.fitness_evaluations == config.evaluation_budget
+    assert result.best_evaluation == evaluate(FitnessEvaluator(problem), result.best_chromosome)
+    assert run(problem, config).assignments == result.assignments

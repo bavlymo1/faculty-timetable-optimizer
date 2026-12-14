@@ -42,6 +42,7 @@ DATASETS: tuple[tuple[str, str, Path], ...] = (
     ("medium", "Medium", SAMPLES_DIR / "sample_medium.json"),
     ("large", "Large", SAMPLES_DIR / "sample_large.json"),
     ("stress", "Stress", EXPERIMENTS_DIR / "stress_dataset.json"),
+    ("swe_faculty", "SWE Faculty", SAMPLES_DIR / "swe_faculty.json"),
 )
 
 
@@ -292,7 +293,7 @@ def _write_summary(
     lines.extend(
         [
             "",
-            "## 3. All 40 Execution Records (Paired by Dataset & Seed)",
+            f"## 3. All {len(records)} Execution Records (Paired by Dataset & Seed)",
             "",
             "| Dataset | Seed | GA `(H, S)` | GA Feasible | GA Time (ms) | GA Evals | GA Gens | GA Stop | MA `(H, S)` | MA Feasible | MA Time (ms) | MA Evals | MA Gens | MA Stop | Paired Winner |",
             "|---|---:|---|---|---:|---:|---:|---|---|---|---|---:|---:|---|---|",
@@ -342,7 +343,7 @@ def run_benchmark_suite(
     max_generations: int = 5000,
     output_dir: Path = RESULTS_DIR,
 ) -> list[RunRecord]:
-    """Execute paired GA/MA benchmarks across all 4 datasets and save CSV, MD, and PNG plots."""
+    """Execute paired GA/MA benchmarks across all datasets and save CSV, MD, and PNG plots."""
     records: list[RunRecord] = []
     dataset_meta: list[dict[str, str | int]] = []
     convergence_input: list[tuple[str, list[OptimizationResult], list[OptimizationResult]]] = []

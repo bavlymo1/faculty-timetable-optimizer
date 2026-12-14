@@ -161,7 +161,7 @@ class _ProblemSetupViewState extends State<_ProblemSetupView>
               ),
               const SizedBox(height: 2),
               Text(
-                'Define courses, lecturers, classrooms, student groups, teaching hours, and working periods.',
+                'Define courses, lecturers, classrooms, student groups, teaching sessions, and working periods.',
                 style: textTheme.bodySmall,
               ),
             ],
@@ -338,7 +338,7 @@ class _ProblemSetupViewState extends State<_ProblemSetupView>
         content: const SizedBox(
           width: 420,
           child: Text(
-            'This will remove all courses, lecturers, classrooms, student groups, elective pairs, and teaching hours from the current setup.',
+            'This will remove all courses, lecturers, classrooms, student groups, elective pairs, and teaching sessions from the current setup.',
           ),
         ),
         actions: [
@@ -448,7 +448,8 @@ class _ProblemSetupViewState extends State<_ProblemSetupView>
               '${pluralize(p.lecturers.length, 'lecturer')}, '
               '${pluralize(p.rooms.length, 'classroom')}, '
               '${pluralize(p.studentGroups.length, 'student group')}, '
-              'and ${pluralize(p.totalSessions, 'weekly teaching hour')} configured.'
+              'and ${pluralize(p.totalSessions, 'weekly session')} '
+              '(${pluralize(p.totalTeachingHours, 'teaching hour')}) configured.'
         : 'Resolve validation errors before starting optimization.';
 
     return Container(

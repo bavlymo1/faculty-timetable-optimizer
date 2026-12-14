@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import random
 from collections.abc import Mapping, Sequence
 from typing import Any
 
@@ -62,6 +63,11 @@ class TimetableProblem:
             raise ValueError("Working schedule must contain at least one day.")
         if self.working_schedule.slots_per_day < 1:
             raise ValueError("Working schedule must contain at least one slot.")
+        if self.working_schedule.slot_minutes is not None and (
+            type(self.working_schedule.slot_minutes) is not int
+            or self.working_schedule.slot_minutes not in (60, 120)
+        ):
+            raise ValueError("Working schedule slot_minutes must be 60 or 120.")
 
         _ensure_unique_ids(self.courses, "course")
         _ensure_unique_ids(self.lecturers, "lecturer")
@@ -83,6 +89,18 @@ class TimetableProblem:
         self.group_index: dict[str, int] = {
             g.id: idx for idx, g in enumerate(self.student_groups)
         }
+
+        course_rooms = {}
+        for course in self.courses:
+            allowed = course.allowed_room_ids
+            if allowed is None:
+                continue
+            unique_rooms = set(allowed)
+            if not allowed or len(unique_rooms) != len(allowed):
+                raise ValueError(f"Course '{course.id}' requires a nonempty list of unique rooms.")
+            if not unique_rooms.issubset(self.room_index):
+                raise ValueError(f"Course '{course.id}' references an unknown room.")
+            course_rooms[course.id] = tuple(self.room_index[r] for r in allowed)
 
         for lecturer_id in requirements_matrix:
             if lecturer_id not in self.lecturers_by_id:
@@ -173,6 +191,17 @@ class TimetableProblem:
                     session_idx += 1
 
         self.sessions: tuple[SessionUnit, ...] = tuple(sessions)
+        self.session_allowed_room_indices = tuple(
+            course_rooms.get(session.course_id) for session in self.sessions
+        )
+
+    def choose_room_index(self, session_idx: int, rng: random.Random) -> int:
+        allowed = self.session_allowed_room_indices[session_idx]
+        return rng.randrange(self.num_rooms) if allowed is None else rng.choice(allowed)
+
+    def is_room_allowed(self, session_idx: int, room_idx: int) -> bool:
+        allowed = self.session_allowed_room_indices[session_idx]
+        return allowed is None or room_idx in allowed
 
     @property
     def days(self) -> tuple[str, ...]:
@@ -209,6 +238,7 @@ class TimetableProblem:
                 id=str(item["id"]),
                 name=str(item["name"]),
                 department=str(item["department"]),
+                allowed_room_ids=item.get("allowed_room_ids"),
             )
             for item in data["courses"]
         ]
@@ -267,6 +297,11 @@ class TimetableProblem:
         working_schedule = WorkingSchedule(
             days=tuple(str(d) for d in raw_ws["days"]),
             slots=tuple(str(s) for s in raw_ws["slots"]),
+            slot_minutes=(
+                _require_strict_int(raw_ws["slot_minutes"], "working_schedule.slot_minutes")
+                if "slot_minutes" in raw_ws
+                else None
+            ),
         )
 
         return cls(

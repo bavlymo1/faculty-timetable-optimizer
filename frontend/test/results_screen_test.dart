@@ -1074,5 +1074,42 @@ void main() {
         expect(find.textContaining('100×Hard'), findsNothing);
       },
     );
+
+    testWidgets(
+      'renders two-hour timetable slot ranges when slot_minutes is 120',
+      (WidgetTester tester) async {
+        final job = _loadJobFixture('test/fixtures/comparison_result.json');
+        final problem = job.problem.copyWith(
+          workingSchedule: const WorkingSchedule(
+            days: ['Sunday', 'Monday', 'Tuesday'],
+            slots: ['08:00', '10:00', '12:00', '14:00'],
+            slotMinutes: 120,
+          ),
+        );
+        final data = job.results.ma!.toJson();
+        for (final assignment in data['assignments']) {
+          if (assignment['slot'] == '09:00') assignment['slot'] = '08:00';
+        }
+        final result = AlgorithmResult.fromJson(data);
+        await tester.binding.setSurfaceSize(const Size(1280, 900));
+        addTearDown(() => tester.binding.setSurfaceSize(null));
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: SingleChildScrollView(
+                padding: const EdgeInsets.all(16),
+                child: TimetableTab(problem: problem, result: result),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('08:00–10:00'), findsOneWidget);
+        expect(find.text('10:00–12:00'), findsOneWidget);
+        expect(find.text('12:00–14:00'), findsOneWidget);
+        expect(find.text('14:00–16:00'), findsOneWidget);
+      },
+    );
   });
 }

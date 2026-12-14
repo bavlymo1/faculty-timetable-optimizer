@@ -225,6 +225,7 @@ def test_openapi_and_docs_available(api_client: TestClient) -> None:
         ("sample_small.json", 4),
         ("sample_medium.json", 24),
         ("sample_large.json", 60),
+        ("swe_faculty.json", 55),
     ],
 )
 def test_validate_accepts_all_sample_datasets(
@@ -880,3 +881,31 @@ def test_lifecycle_write_policy_avoids_per_generation_db_writes(
         assert [c["status"] for c in update_calls] == ["running", "completed"]
     finally:
         manager.shutdown(wait=True)
+
+
+@pytest.mark.parametrize(("rooms", "slots", "duration", "issue"), [
+    (["R1"], ["08:00", "10:00", "22:00"], 120, None),
+    ([], ["08:00"], 60, "min_items"),
+    (["R1", "R1"], ["08:00"], 60, "duplicate_room_id"),
+    (["UNKNOWN"], ["08:00"], 60, "unknown_room"),
+    (["R1"], ["08:00", "09:00"], 120, "overlapping_slots"),
+    (["R1"], ["23:00"], 120, "slot_exceeds_day"),
+    (["R1"], ["08:00"], 90, "invalid_slot_minutes"),
+])
+def test_room_and_slot_validation(api_client, rooms, slots, duration, issue):
+    data = _read_json(SAMPLES_DIR / "sample_small.json")
+    data["courses"][0]["allowed_room_ids"] = rooms
+    data["working_schedule"].update(slots=slots, slot_minutes=duration)
+    response = api_client.post("/api/validate", json=data)
+    assert response.status_code == 200
+    result = response.json()
+    assert result["valid"] == (issue is None)
+    if issue:
+        assert issue in {error["code"] for error in result["errors"]}
+
+
+def test_optional_fields_reject_explicit_null(api_client):
+    data = _read_json(SAMPLES_DIR / "sample_small.json")
+    data["courses"][0]["allowed_room_ids"] = None
+    data["working_schedule"]["slot_minutes"] = None
+    assert api_client.post("/api/validate", json=data).status_code == 422

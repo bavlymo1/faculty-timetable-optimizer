@@ -261,6 +261,63 @@ void main() {
     );
 
     test(
+      'preserves room restrictions, slot_minutes, and updates/guards room IDs',
+      () {
+        final swe = _readSample('assets/samples/swe_faculty.json');
+        expect(swe.totalSessions, 55);
+        expect(swe.totalTeachingHours, 110);
+
+        final cubit = ProblemSetupCubit(
+          apiClient: _okApiClient(),
+          initialProblem: swe,
+        );
+        addTearDown(cubit.close);
+
+        final firstCourse = cubit.state.problem.courses.first;
+        expect(
+          cubit.updateCourse(
+            firstCourse.id,
+            Course(
+              id: firstCourse.id,
+              name: 'Updated Name',
+              department: firstCourse.department,
+            ),
+          ),
+          isTrue,
+        );
+        expect(
+          cubit.state.problem.courses.first.allowedRoomIds,
+          equals(firstCourse.allowedRoomIds),
+        );
+
+        expect(cubit.addCourse(firstCourse.copyWith(id: 'EXTRA')), isTrue);
+        expect(
+          cubit.state.problem.courses.last.allowedRoomIds,
+          firstCourse.allowedRoomIds,
+        );
+        cubit.toggleWorkingDay('Tuesday');
+        expect(cubit.state.problem.workingSchedule.slotMinutes, 120);
+
+        expect(
+          cubit.updateClassroom(
+            'H7',
+            const Classroom(id: 'H7_NEW', name: 'Hall 7 Renamed'),
+          ),
+          isTrue,
+        );
+        expect(
+          cubit.state.problem.courses.first.allowedRoomIds,
+          contains('H7_NEW'),
+        );
+        expect(cubit.state.localValidation.valid, isTrue);
+
+        cubit.deleteClassroom('H7_NEW');
+        expect(cubit.state.errorMessage, contains('referenced by course'));
+        expect(cubit.state.problem.rooms.any((r) => r.id == 'H7_NEW'), isTrue);
+      },
+    );
+
+    test(
       'validateWithBackend handles valid, invalid, and ApiException responses',
       () async {
         final initial = _readSample('assets/samples/sample_small.json');
