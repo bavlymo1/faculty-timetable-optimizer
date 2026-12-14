@@ -431,3 +431,374 @@ def export_feasibility_rate_plot(
     fig.savefig(path, dpi=dpi, bbox_inches="tight")
     plt.close(fig)
     return path
+
+
+def export_hard_violations_plot(
+    dataset_labels: Sequence[str],
+    ga_means: Sequence[float],
+    ga_stds: Sequence[float],
+    ma_means: Sequence[float],
+    ma_stds: Sequence[float],
+    output_path: str | Path,
+    *,
+    dpi: int = 300,
+) -> Path:
+    """Export 300 DPI grouped bar chart of final Hard Violations (Mean ± 1 SD)."""
+    path = Path(output_path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+
+    fig, ax = plt.subplots(figsize=(8.8, 4.9), dpi=dpi)
+    indices = list(range(len(dataset_labels)))
+    width = 0.36
+
+    ga_bars = ax.bar(
+        [i - width / 2 for i in indices],
+        ga_means,
+        width=width,
+        yerr=ga_stds,
+        capsize=4,
+        color=_GA_COLOR,
+        label="GA (mean ± 1 SD)",
+        error_kw={"ecolor": "#1E293B", "elinewidth": 1.1},
+    )
+    ma_bars = ax.bar(
+        [i + width / 2 for i in indices],
+        ma_means,
+        width=width,
+        yerr=ma_stds,
+        capsize=4,
+        color=_MA_COLOR,
+        label="MA (mean ± 1 SD)",
+        error_kw={"ecolor": "#1E293B", "elinewidth": 1.1},
+    )
+
+    max_top = max(
+        [m + s for m, s in zip(ga_means, ga_stds)]
+        + [m + s for m, s in zip(ma_means, ma_stds)]
+        + [1.0]
+    )
+    ax.set_ylim(0, max_top * 1.25)
+    offset = max_top * 0.025
+    for bars, stds in ((ga_bars, ga_stds), (ma_bars, ma_stds)):
+        for bar, sd in zip(bars, stds):
+            val = bar.get_height()
+            ax.text(
+                bar.get_x() + bar.get_width() / 2.0,
+                val + sd + offset,
+                f"{val:.2f}",
+                ha="center",
+                va="bottom",
+                fontsize=8.5,
+            )
+
+    ax.set_xticks(indices)
+    ax.set_xticklabels(dataset_labels)
+    ax.set_ylabel("Final Hard Violations")
+    ax.set_title("Final Hard Violations by Dataset (Mean ± 1 SD, Lower is Better)", fontweight="bold")
+    ax.grid(True, axis="y", linestyle="--", alpha=0.35)
+    ax.legend(loc="upper left")
+    fig.tight_layout()
+    fig.savefig(path, dpi=dpi, bbox_inches="tight")
+    plt.close(fig)
+    return path
+
+
+def export_soft_penalty_plot(
+    dataset_labels: Sequence[str],
+    ga_means: Sequence[float],
+    ga_stds: Sequence[float],
+    ga_feasible_counts: Sequence[int],
+    ma_means: Sequence[float],
+    ma_stds: Sequence[float],
+    ma_feasible_counts: Sequence[int],
+    total_seeds: int,
+    output_path: str | Path,
+    *,
+    dpi: int = 300,
+) -> Path:
+    """Export 300 DPI grouped bar chart of Soft Penalty with feasibility annotations."""
+    path = Path(output_path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+
+    fig, ax = plt.subplots(figsize=(9.2, 5.1), dpi=dpi)
+    indices = list(range(len(dataset_labels)))
+    width = 0.36
+
+    ga_bars = ax.bar(
+        [i - width / 2 for i in indices],
+        ga_means,
+        width=width,
+        yerr=ga_stds,
+        capsize=4,
+        color=_GA_COLOR,
+        label="GA (all-run mean ± 1 SD)",
+        error_kw={"ecolor": "#1E293B", "elinewidth": 1.1},
+    )
+    ma_bars = ax.bar(
+        [i + width / 2 for i in indices],
+        ma_means,
+        width=width,
+        yerr=ma_stds,
+        capsize=4,
+        color=_MA_COLOR,
+        label="MA (all-run mean ± 1 SD)",
+        error_kw={"ecolor": "#1E293B", "elinewidth": 1.1},
+    )
+
+    max_top = max(
+        [m + s for m, s in zip(ga_means, ga_stds)]
+        + [m + s for m, s in zip(ma_means, ma_stds)]
+        + [1.0]
+    )
+    ax.set_ylim(0, max_top * 1.32)
+    offset = max_top * 0.03
+    for bars, stds, fcounts in (
+        (ga_bars, ga_stds, ga_feasible_counts),
+        (ma_bars, ma_stds, ma_feasible_counts),
+    ):
+        for bar, sd, fcnt in zip(bars, stds, fcounts):
+            val = bar.get_height()
+            feas_tag = "feas." if fcnt == total_seeds else f"{fcnt}/{total_seeds} feas."
+            ax.text(
+                bar.get_x() + bar.get_width() / 2.0,
+                val + sd + offset,
+                f"{val:.2f}\n({feas_tag})",
+                ha="center",
+                va="bottom",
+                fontsize=7.8,
+            )
+
+    ax.set_xticks(indices)
+    ax.set_xticklabels(dataset_labels)
+    ax.set_ylabel("Final Soft Penalty (5×Elective + 1×Gap)")
+    ax.set_title(
+        "Final Soft Penalty by Dataset (Secondary to Hard Violations)",
+        fontweight="bold",
+    )
+    ax.grid(True, axis="y", linestyle="--", alpha=0.35)
+    ax.legend(loc="upper left")
+    fig.tight_layout()
+    fig.savefig(path, dpi=dpi, bbox_inches="tight")
+    plt.close(fig)
+    return path
+
+
+def export_swe_case_study_plot(
+    ga_runs: Sequence[OptimizationResult],
+    ma_runs: Sequence[OptimizationResult],
+    output_path: str | Path,
+    *,
+    max_budget: int = 15000,
+    dpi: int = 300,
+) -> Path:
+    """Export 300 DPI 3-panel SWE Faculty case study comparison (Hard, Soft, Cost)."""
+    path = Path(output_path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    checkpoints = _checkpoint_grid(max_budget)
+
+    fig, (ax_hard, ax_soft, ax_cost) = plt.subplots(1, 3, figsize=(14.0, 4.4), dpi=dpi)
+
+    for algo_label, color, marker, runs in (
+        ("GA (mean ± 1 SD)", _GA_COLOR, "o", ga_runs),
+        ("MA (mean ± 1 SD)", _MA_COLOR, "s", ma_runs),
+    ):
+        xs, h_mean, h_std, s_mean, s_std = _aggregate_curves(runs, checkpoints)
+        h_lo = [max(0.0, m - s) for m, s in zip(h_mean, h_std)]
+        h_hi = [m + s for m, s in zip(h_mean, h_std)]
+        s_lo = [max(0.0, m - s) for m, s in zip(s_mean, s_std)]
+        s_hi = [m + s for m, s in zip(s_mean, s_std)]
+        mark_every = max(1, len(xs) // 10)
+
+        ax_hard.plot(xs, h_mean, label=algo_label, color=color, linewidth=2.0, marker=marker, markersize=3.5, markevery=mark_every)
+        ax_hard.fill_between(xs, h_lo, h_hi, color=color, alpha=0.15)
+        ax_soft.plot(xs, s_mean, label=algo_label, color=color, linewidth=2.0, marker=marker, markersize=3.5, markevery=mark_every)
+        ax_soft.fill_between(xs, s_lo, s_hi, color=color, alpha=0.15)
+
+    ax_hard.set_title("SWE Hard Violations Convergence")
+    ax_hard.set_xlabel("Fitness Evaluations")
+    ax_hard.set_ylabel("Hard Violations")
+    ax_hard.set_xlim(0, max_budget)
+    ax_hard.set_ylim(bottom=0)
+    ax_hard.grid(True, linestyle="--", alpha=0.35)
+    ax_hard.legend(loc="upper right", fontsize=8.5)
+
+    ax_soft.set_title("SWE Soft Penalty Convergence")
+    ax_soft.set_xlabel("Fitness Evaluations")
+    ax_soft.set_ylabel("Soft Penalty")
+    ax_soft.set_xlim(0, max_budget)
+    ax_soft.set_ylim(bottom=0)
+    ax_soft.grid(True, linestyle="--", alpha=0.35)
+    ax_soft.legend(loc="upper right", fontsize=8.5)
+
+    ga_eval_m, ga_eval_s = _mean_and_std([r.fitness_evaluations for r in ga_runs])
+    ma_eval_m, ma_eval_s = _mean_and_std([r.fitness_evaluations for r in ma_runs])
+    bars = ax_cost.bar(
+        ["GA\n(0/5 feas.)", "MA\n(5/5 feas.)"],
+        [ga_eval_m, ma_eval_m],
+        yerr=[ga_eval_s, ma_eval_s],
+        capsize=4,
+        width=0.5,
+        color=[_GA_COLOR, _MA_COLOR],
+        error_kw={"ecolor": "#1E293B", "elinewidth": 1.1},
+    )
+    max_e = max(ga_eval_m + ga_eval_s, ma_eval_m + ma_eval_s, 1.0)
+    ax_cost.set_ylim(0, max_e * 1.22)
+    for bar, sd in zip(bars, [ga_eval_s, ma_eval_s]):
+        val = bar.get_height()
+        ax_cost.text(
+            bar.get_x() + bar.get_width() / 2.0,
+            val + sd + max_e * 0.025,
+            f"{val:.0f}",
+            ha="center",
+            va="bottom",
+            fontsize=8.5,
+        )
+    ax_cost.set_title("Evaluations Consumed (Mean ± 1 SD)")
+    ax_cost.set_ylabel("Fitness Evaluations")
+    ax_cost.grid(True, axis="y", linestyle="--", alpha=0.35)
+
+    fig.suptitle(
+        f"SWE Faculty Case Study — GA vs. MA (55 Sessions, 7 Rooms, n = {len(ga_runs)} Seeds)",
+        fontweight="bold",
+        y=1.02,
+    )
+    fig.tight_layout()
+    fig.savefig(path, dpi=dpi, bbox_inches="tight")
+    plt.close(fig)
+    return path
+
+
+def export_sensitivity_plot(
+    pop_labels: Sequence[str],
+    pop_ga_hard_m: Sequence[float],
+    pop_ga_hard_s: Sequence[float],
+    pop_ma_eval_m: Sequence[float],
+    pop_ma_eval_s: Sequence[float],
+    mut_labels: Sequence[str],
+    mut_ga_hard_m: Sequence[float],
+    mut_ga_hard_s: Sequence[float],
+    mut_ma_eval_m: Sequence[float],
+    mut_ma_eval_s: Sequence[float],
+    ls_labels: Sequence[str],
+    ls_ma_eval_m: Sequence[float],
+    ls_ma_eval_s: Sequence[float],
+    ls_ma_time_m: Sequence[float],
+    ls_ma_time_s: Sequence[float],
+    output_path: str | Path,
+    *,
+    dpi: int = 300,
+) -> Path:
+    """Export 300 DPI 3-panel hyperparameter sensitivity figure on SWE Faculty."""
+    path = Path(output_path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+
+    fig, axes = plt.subplots(1, 3, figsize=(14.5, 4.6), dpi=dpi)
+
+    # Panel 1 & 2: GA Hard Violations (left axis) & MA Evaluations to Optimal (right axis)
+    for ax, labels, ga_m, ga_s, ma_m, ma_s, title, xlabel in [
+        (
+            axes[0],
+            pop_labels,
+            pop_ga_hard_m,
+            pop_ga_hard_s,
+            pop_ma_eval_m,
+            pop_ma_eval_s,
+            "Population Size Sensitivity",
+            "population_size",
+        ),
+        (
+            axes[1],
+            mut_labels,
+            mut_ga_hard_m,
+            mut_ga_hard_s,
+            mut_ma_eval_m,
+            mut_ma_eval_s,
+            "Mutation Rate Sensitivity",
+            "mutation_rate",
+        ),
+    ]:
+        xs = list(range(len(labels)))
+        width = 0.35
+        ax2 = ax.twinx()
+
+        b1 = ax.bar(
+            [i - width / 2 for i in xs],
+            ga_m,
+            width=width,
+            yerr=ga_s,
+            capsize=3,
+            color=_GA_COLOR,
+            label="GA Hard Violations",
+            error_kw={"ecolor": "#1E293B", "elinewidth": 1.0},
+        )
+        b2 = ax2.bar(
+            [i + width / 2 for i in xs],
+            ma_m,
+            width=width,
+            yerr=ma_s,
+            capsize=3,
+            color=_MA_COLOR,
+            label="MA Evals to (0,0)",
+            error_kw={"ecolor": "#1E293B", "elinewidth": 1.0},
+        )
+        ax.set_xticks(xs)
+        ax.set_xticklabels(labels)
+        ax.set_xlabel(xlabel)
+        ax.set_ylabel("GA Final Hard Violations", color=_GA_COLOR)
+        ax2.set_ylabel("MA Evaluations to (0,0)", color=_MA_COLOR)
+        ax.set_ylim(0, max([m + s for m, s in zip(ga_m, ga_s)] + [1.0]) * 1.28)
+        ax2.set_ylim(0, max([m + s for m, s in zip(ma_m, ma_s)] + [1.0]) * 1.28)
+        ax.set_title(title)
+        ax.grid(True, axis="y", linestyle="--", alpha=0.3)
+
+        h1, l1 = ax.get_legend_handles_labels()
+        h2, l2 = ax2.get_legend_handles_labels()
+        ax.legend(h1 + h2, l1 + l2, loc="upper right", fontsize=7.5)
+
+    # Panel 3: MA Local Search Steps -> Evaluations & Runtime
+    ax_ls = axes[2]
+    ax_ls2 = ax_ls.twinx()
+    xs3 = list(range(len(ls_labels)))
+    width = 0.35
+    ax_ls.bar(
+        [i - width / 2 for i in xs3],
+        ls_ma_eval_m,
+        width=width,
+        yerr=ls_ma_eval_s,
+        capsize=3,
+        color=_MA_COLOR,
+        label="MA Evals to (0,0)",
+        error_kw={"ecolor": "#1E293B", "elinewidth": 1.0},
+    )
+    ax_ls2.bar(
+        [i + width / 2 for i in xs3],
+        ls_ma_time_m,
+        width=width,
+        yerr=ls_ma_time_s,
+        capsize=3,
+        color="#D97706",
+        label="MA Runtime (ms)",
+        error_kw={"ecolor": "#1E293B", "elinewidth": 1.0},
+    )
+    ax_ls.set_xticks(xs3)
+    ax_ls.set_xticklabels(ls_labels)
+    ax_ls.set_xlabel("local_search_steps (MA only)")
+    ax_ls.set_ylabel("MA Evaluations to (0,0)", color=_MA_COLOR)
+    ax_ls2.set_ylabel("MA Runtime (ms)", color="#D97706")
+    ax_ls.set_ylim(0, max([m + s for m, s in zip(ls_ma_eval_m, ls_ma_eval_s)] + [1.0]) * 1.28)
+    ax_ls2.set_ylim(0, max([m + s for m, s in zip(ls_ma_time_m, ls_ma_time_s)] + [1.0]) * 1.28)
+    ax_ls.set_title("Local Search Steps Sensitivity (MA)")
+    ax_ls.grid(True, axis="y", linestyle="--", alpha=0.3)
+    h1, l1 = ax_ls.get_legend_handles_labels()
+    h2, l2 = ax_ls2.get_legend_handles_labels()
+    ax_ls.legend(h1 + h2, l1 + l2, loc="upper right", fontsize=7.5)
+
+    fig.suptitle(
+        "Hyperparameter Sensitivity on SWE Faculty (Mean ± 1 SD, n = 5 Seeds, Budget = 15,000)",
+        fontweight="bold",
+        y=1.02,
+    )
+    fig.tight_layout()
+    fig.savefig(path, dpi=dpi, bbox_inches="tight")
+    plt.close(fig)
+    return path

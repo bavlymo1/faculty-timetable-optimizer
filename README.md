@@ -1,104 +1,56 @@
 # Faculty Timetable Optimizer
 
-University timetable scheduling becomes complicated when lecturers, classrooms, teaching hours, and student course combinations compete for the same time slots.
+AI310/CS361 — Artificial Intelligence, Helwan University, Fall 2026
 
-We're building a scheduling tool that tackles this problem using Genetic Algorithms (GA) and Memetic Algorithms (MA), with a web interface for configuring scheduling problems, generating timetables, and comparing algorithm performance.
+Build weekly teaching schedules and compare a genetic algorithm (GA) with a memetic algorithm (MA). The Flutter Web interface edits courses, lecturers, groups, rooms and teaching requirements. FastAPI runs the optimizer and SQLite stores job history.
 
-Developed as part of **AI310/CS361 — Artificial Intelligence, Helwan University, Fall 2026.**
+## Run the application
 
-## What We're Building
-
-- Configurable courses, lecturers, classrooms, and student groups.
-- Automatic timetable generation based on required teaching hours.
-- Conflict detection and elective course overlap reduction.
-- Interactive timetable visualization.
-- GA and MA performance comparison through execution time, fitness, and convergence.
-
-## Optimization Approach
-
-Both algorithms use a shared evolutionary engine implemented from scratch in Python.
-
-- **GA:** Tournament selection, uniform crossover, mutation, and elitism.
-- **MA:** Extends GA with a two-phase local search to resolve conflicts and improve timetable quality.
-
-Our fitness function prioritizes feasible schedules before minimizing elective overlaps and student timetable gaps.
-
-## Tech Stack
-
-| Backend | Frontend |
-|---|---|
-| Python | Dart |
-| FastAPI | Flutter Web |
-| Pydantic | Cubit |
-| Pytest | Flutter Test |
-| Matplotlib | fl_chart |
-
-## Project Structure
-
-```text
-faculty-timetable-optimizer/
-├── backend/       # API and optimization engine
-├── frontend/      # Flutter Web application
-└── README.md
-```
-
-We follow a lean architecture that keeps the optimization logic independent of the API and user interface.
-
-## Getting Started
-
-### Backend
+Start Docker Desktop with Linux containers. From the repository root in PowerShell, run the launcher.
 
 ```powershell
-cd backend
+.\run_demo.bat
+```
+
+The first build requires internet access. The launcher waits for [API health](http://localhost:8010/api/health) and opens [the application](http://localhost:8010). On other platforms run `docker compose up --build -d` and open the same address.
+
+If startup fails, check that port 8010 is free and run `docker compose logs --tail 50`. Stop with `docker compose down`. The named Docker volume retains job history.
+
+## Compare two timetables
+
+1. In **Problem Setup**, choose **Load Sample → SWE Faculty (110h)**. The sample has 55 two-hour sessions and course-specific room restrictions.
+2. Select **Validate with API**. Review any warnings.
+3. Open **Optimize → Compare Both**, keep seed 42 and select **Start Optimization**.
+4. In **Results**, switch between GA and MA. Use **Constraint Analysis** to inspect red timetable entries and **Comparison** to compare scores, runtimes and evaluations. Reopen saved runs from **History**.
+
+Both algorithms use tournament selection, uniform crossover, mutation and elitism. MA also attempts local repairs and improvements. All scored trials count toward the same evaluation limit. A completed job can still contain conflicts.
+
+The optimizer first minimizes clashes involving lecturers, rooms and mandatory groups. Zero hard violations means the schedule is feasible under the modeled constraints. For equal hard scores, each elective overlap adds five penalty points and each idle group slot adds one.
+
+## Project resources
+
+- [Sample datasets](frontend/assets/samples) and [OpenAPI contract](shared/openapi_contract.yaml)
+- [Editable diagrams](docs/diagrams)
+- [Five-dataset benchmark results](backend/experiments/results/summary.md) and [SWE sensitivity study](backend/experiments/results/sensitivity_summary.md)
+
+## Development checks
+
+Use Python 3.13 and Flutter 3.50.1 to match the Docker build. From the repository root in PowerShell run the following commands.
+
+```powershell
+Set-Location backend
 python -m venv .venv
-.\.venv\Scripts\Activate.ps1
-pip install -r requirements-dev.txt
-python -m uvicorn app.main:app --reload
-```
-
-API documentation: http://localhost:8000/docs
-
-### Frontend
-
-From a separate terminal:
-
-```bash
-cd frontend
+.\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
+.\.venv\Scripts\python.exe -m pytest -q
+Set-Location ../frontend
 flutter pub get
-flutter run -d chrome
-```
-
-### Testing
-
-Backend:
-
-```bash
-python -m pytest tests/
-```
-
-Frontend:
-
-```bash
-flutter analyze
+flutter analyze --no-fatal-infos
 flutter test
 ```
 
-Run each command from its corresponding project directory.
+To regenerate the experimental outputs, run these commands from the backend directory. They overwrite the corresponding CSV files, summaries and plots.
 
-## Development Progress
-
-- [x] Backend and frontend foundation
-- [x] Application layout and navigation
-- [x] Initial automated tests
-- [ ] Scheduling models and constraint evaluation
-- [ ] Genetic Algorithm
-- [ ] Memetic Algorithm and local search
-- [ ] Problem configuration and timetable visualization
-- [ ] Algorithm benchmarking
-- [ ] Deployment
-
-## Project Goal
-
-Beyond generating timetables, we want to understand whether adding local search to a Genetic Algorithm produces better scheduling results and whether those improvements justify the additional computational cost.
-
-The project is currently under active development.
+```powershell
+.\.venv\Scripts\python.exe experiments/run_benchmarks.py
+.\.venv\Scripts\python.exe experiments/run_sensitivity.py
+```

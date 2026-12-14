@@ -30,6 +30,9 @@ from experiments.plot_exporter import (
     export_benchmark_convergence_plot,
     export_execution_time_plot,
     export_feasibility_rate_plot,
+    export_hard_violations_plot,
+    export_soft_penalty_plot,
+    export_swe_case_study_plot,
 )
 
 SEEDS: tuple[int, ...] = (7, 21, 42, 84, 100)
@@ -328,6 +331,9 @@ def _write_summary(
             "- `plots/convergence.png` — Multi-seed Hard Violations & Soft Penalty vs. Fitness Evaluations (Mean ± 1 SD, 300 DPI)",
             "- `plots/execution_time.png` — Mean Execution Time ± 1 SD per Dataset (300 DPI)",
             "- `plots/feasibility_rate.png` — Feasibility Success Rate (`Hard = 0`) per Dataset (300 DPI)",
+            "- `plots/hard_violations.png` — Final Hard Violations (Mean ± 1 SD) per Dataset (300 DPI)",
+            "- `plots/soft_penalty.png` — Final Soft Penalty (Mean ± 1 SD, with Feasibility Annotations) per Dataset (300 DPI)",
+            "- `plots/swe_case_study.png` — SWE Faculty Case Study Convergence & Evaluations Comparison (300 DPI)",
             "",
         ]
     )
@@ -481,6 +487,56 @@ def run_benchmark_suite(
         plots_dir / "feasibility_rate.png",
         dpi=300,
     )
+
+    ga_hard_m, ga_hard_s, ma_hard_m, ma_hard_s = [], [], [], []
+    ga_soft_m, ga_soft_s, ma_soft_m, ma_soft_s = [], [], [], []
+    for ds_key, _, _ in DATASETS:
+        g_rows = [r for r in records if r.dataset_key == ds_key and r.algorithm == "ga"]
+        m_rows = [r for r in records if r.dataset_key == ds_key and r.algorithm == "ma"]
+        ghm, ghs = _mean_std([r.hard_violations for r in g_rows])
+        mhm, mhs = _mean_std([r.hard_violations for r in m_rows])
+        gsm, gss = _mean_std([r.soft_penalty for r in g_rows])
+        msm, mss = _mean_std([r.soft_penalty for r in m_rows])
+        ga_hard_m.append(ghm)
+        ga_hard_s.append(ghs)
+        ma_hard_m.append(mhm)
+        ma_hard_s.append(mhs)
+        ga_soft_m.append(gsm)
+        ga_soft_s.append(gss)
+        ma_soft_m.append(msm)
+        ma_soft_s.append(mss)
+
+    export_hard_violations_plot(
+        [str(lbl) for lbl in labels],
+        ga_hard_m,
+        ga_hard_s,
+        ma_hard_m,
+        ma_hard_s,
+        plots_dir / "hard_violations.png",
+        dpi=300,
+    )
+    export_soft_penalty_plot(
+        [str(lbl) for lbl in labels],
+        ga_soft_m,
+        ga_soft_s,
+        ga_counts,
+        ma_soft_m,
+        ma_soft_s,
+        ma_counts,
+        len(seeds),
+        plots_dir / "soft_penalty.png",
+        dpi=300,
+    )
+    swe_ga_runs = [r.result for r in records if r.dataset_key == "swe_faculty" and r.algorithm == "ga"]
+    swe_ma_runs = [r.result for r in records if r.dataset_key == "swe_faculty" and r.algorithm == "ma"]
+    if swe_ga_runs and swe_ma_runs:
+        export_swe_case_study_plot(
+            swe_ga_runs,
+            swe_ma_runs,
+            plots_dir / "swe_case_study.png",
+            max_budget=evaluation_budget,
+            dpi=300,
+        )
     return records
 
 
