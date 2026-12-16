@@ -4,6 +4,31 @@ AI310/CS361 — Artificial Intelligence, Helwan University, Fall 2026
 
 Build weekly teaching schedules and compare a genetic algorithm (GA) with a memetic algorithm (MA). The Flutter Web interface edits courses, lecturers, groups, rooms and teaching requirements. FastAPI runs the optimizer and SQLite stores job history.
 
+## Application screenshots
+
+SWE Faculty sample with 55 sessions across four teaching days. Select any screenshot to view it at full size.
+
+<table>
+  <tr>
+    <td width="50%" valign="top"><strong>GA scheduling conflicts</strong><br><a href="docs/screenshots/ga-conflicts.png"><img src="docs/screenshots/ga-conflicts.png" width="100%" alt="GA timetable with conflicting sessions outlined in red"></a></td>
+    <td width="50%" valign="top"><strong>MA optimized timetable</strong><br><a href="docs/screenshots/optimized-timetable.png"><img src="docs/screenshots/optimized-timetable.png" width="100%" alt="Optimized weekly timetable with zero clashes and no idle slots"></a></td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top"><strong>Problem setup</strong><br><a href="docs/screenshots/problem-setup.png"><img src="docs/screenshots/problem-setup.png" width="100%" alt="SWE Faculty courses and teaching resources"></a></td>
+    <td width="50%" valign="top"><strong>Constraint analysis</strong><br><a href="docs/screenshots/constraint-analysis.png"><img src="docs/screenshots/constraint-analysis.png" width="100%" alt="Hard and soft constraint breakdown"></a></td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top"><strong>Algorithm settings</strong><br><a href="docs/screenshots/algorithm-settings.png"><img src="docs/screenshots/algorithm-settings.png" width="100%" alt="GA and MA settings for the paired run"></a></td>
+    <td width="50%" valign="top"><strong>Live progress</strong><br><a href="docs/screenshots/live-progress.png"><img src="docs/screenshots/live-progress.png" width="100%" alt="Live fitness history while GA runs and MA waits"></a></td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top"><strong>Results from the report</strong><br><a href="docs/screenshots/algorithm-comparison.png"><img src="docs/screenshots/algorithm-comparison.png" width="100%" alt="GA and MA scores in the report run"></a></td>
+    <td width="50%" valign="top"><strong>Convergence in the live run</strong><br><a href="docs/screenshots/convergence.png"><img src="docs/screenshots/convergence.png" width="100%" alt="Hard violations, soft penalties and execution times in the live comparison"></a></td>
+  </tr>
+</table>
+
+The last row shows separate runs, so scores and timings differ.
+
 ## Run the application
 
 Start Docker Desktop with Linux containers. From the repository root in PowerShell, run the launcher.
@@ -34,40 +59,6 @@ The optimizer first minimizes clashes involving lecturers, rooms and mandatory g
 - [Five-dataset benchmark results](backend/experiments/results/summary.md) and [SWE sensitivity study](backend/experiments/results/sensitivity_summary.md)
 
 ## Development checks
-
-### Application screenshots
-
-The SWE Faculty sample places 55 sessions across four teaching days.
-
-![Optimized weekly timetable with zero clashes and no idle slots](docs/screenshots/optimized-timetable.png)
-
-<details>
-<summary>Configure and run a comparison</summary>
-
-![SWE Faculty courses and teaching resources](docs/screenshots/problem-setup.png)
-
-![GA and MA settings for the paired run](docs/screenshots/algorithm-settings.png)
-
-![Live fitness history while GA runs and MA waits](docs/screenshots/live-progress.png)
-
-![Hard violations, soft penalties and execution times in the live comparison](docs/screenshots/convergence.png)
-
-</details>
-
-<details>
-<summary>Inspect timetable conflicts and scores from the original report</summary>
-
-These screenshots come from the report run. Its scores and timings differ from the live comparison above.
-
-![GA timetable with conflicting sessions outlined in red](docs/screenshots/ga-conflicts.png)
-
-![Hard and soft constraint breakdown](docs/screenshots/constraint-analysis.png)
-
-![GA and MA scores in the report run](docs/screenshots/algorithm-comparison.png)
-
-</details>
-
-### Run checks
 
 Use Python 3.13 and Flutter 3.50.1 to match the Docker build. From the repository root in PowerShell run the following commands.
 
