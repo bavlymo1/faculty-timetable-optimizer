@@ -54,6 +54,7 @@ The optimizer first minimizes clashes involving lecturers, rooms and mandatory g
 
 ## Project resources
 
+- Project report ([PDF](docs/report/Faculty-Timetable-Optimizer.pdf), [editable Word document](docs/report/Faculty-Timetable-Optimizer.docx))
 - [Sample datasets](frontend/assets/samples) and [OpenAPI contract](shared/openapi_contract.yaml)
 - [Editable diagrams](docs/diagrams)
 - [Five-dataset benchmark results](backend/experiments/results/summary.md) and [SWE sensitivity study](backend/experiments/results/sensitivity_summary.md)
