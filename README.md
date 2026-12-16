@@ -4,6 +4,31 @@ AI310/CS361 — Artificial Intelligence, Helwan University, Fall 2026
 
 Build weekly teaching schedules and compare a genetic algorithm (GA) with a memetic algorithm (MA). The Flutter Web interface edits courses, lecturers, groups, rooms and teaching requirements. FastAPI runs the optimizer and SQLite stores job history.
 
+## Application screenshots
+
+SWE Faculty sample with 55 sessions across four teaching days. Select any screenshot to view it at full size.
+
+<table>
+  <tr>
+    <td width="50%" valign="top"><strong>GA scheduling conflicts</strong><br><a href="docs/screenshots/ga-conflicts.png"><img src="docs/screenshots/ga-conflicts.png" width="100%" alt="GA timetable with conflicting sessions outlined in red"></a></td>
+    <td width="50%" valign="top"><strong>MA optimized timetable</strong><br><a href="docs/screenshots/optimized-timetable.png"><img src="docs/screenshots/optimized-timetable.png" width="100%" alt="Optimized weekly timetable with zero clashes and no idle slots"></a></td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top"><strong>Problem setup</strong><br><a href="docs/screenshots/problem-setup.png"><img src="docs/screenshots/problem-setup.png" width="100%" alt="SWE Faculty courses and teaching resources"></a></td>
+    <td width="50%" valign="top"><strong>Constraint analysis</strong><br><a href="docs/screenshots/constraint-analysis.png"><img src="docs/screenshots/constraint-analysis.png" width="100%" alt="Hard and soft constraint breakdown"></a></td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top"><strong>Algorithm settings</strong><br><a href="docs/screenshots/algorithm-settings.png"><img src="docs/screenshots/algorithm-settings.png" width="100%" alt="GA and MA settings for the paired run"></a></td>
+    <td width="50%" valign="top"><strong>Live progress</strong><br><a href="docs/screenshots/live-progress.png"><img src="docs/screenshots/live-progress.png" width="100%" alt="Live fitness history while GA runs and MA waits"></a></td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top"><strong>Results from the report</strong><br><a href="docs/screenshots/algorithm-comparison.png"><img src="docs/screenshots/algorithm-comparison.png" width="100%" alt="GA and MA scores in the report run"></a></td>
+    <td width="50%" valign="top"><strong>Convergence in the live run</strong><br><a href="docs/screenshots/convergence.png"><img src="docs/screenshots/convergence.png" width="100%" alt="Hard violations, soft penalties and execution times in the live comparison"></a></td>
+  </tr>
+</table>
+
+The last row shows separate runs, so scores and timings differ.
+
 ## Run the application
 
 Start Docker Desktop with Linux containers. From the repository root in PowerShell, run the launcher.
@@ -29,6 +54,7 @@ The optimizer first minimizes clashes involving lecturers, rooms and mandatory g
 
 ## Project resources
 
+- Project report ([PDF](docs/report/Faculty-Timetable-Optimizer.pdf), [editable Word document](docs/report/Faculty-Timetable-Optimizer.docx))
 - [Sample datasets](frontend/assets/samples) and [OpenAPI contract](shared/openapi_contract.yaml)
 - [Editable diagrams](docs/diagrams)
 - [Five-dataset benchmark results](backend/experiments/results/summary.md) and [SWE sensitivity study](backend/experiments/results/sensitivity_summary.md)

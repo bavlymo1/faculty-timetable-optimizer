@@ -1,271 +1,242 @@
-<mxfile host="app.diagrams.net">
-  <diagram name="Page-1" id="214Eu8G0nDhrOiYi8gM0">
-    <mxGraphModel grid="1" page="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" pageScale="1" pageWidth="1220" pageHeight="1110" math="0" shadow="0" dx="0" dy="0">
+<mxfile host="Electron">
+  <diagram name="System Architecture Block Diagram" id="214Eu8G0nDhrOiYi8gM0">
+    <mxGraphModel grid="1" gridSize="10" page="1" pageWidth="1000" pageHeight="1200" background="#FFFFFF" arrows="1" connect="1" guides="1" tooltips="1">
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
-        <UserObject id="2" label="" mermaidData="{&quot;data&quot;: &quot;flowchart TB\nsubgraph UI\nSetup[\&quot;ProblemSetupCubit&lt;br/&gt;Edit inputs, load local samples&lt;br/&gt;Import and export JSON\&quot;]:::blue\nOptimize[\&quot;OptimizationCubit&lt;br/&gt;Run, compare, poll and cancel&lt;br/&gt;Browse job history\&quot;]:::blue\nResults[\&quot;Results screen&lt;br/&gt;Filter the timetable, inspect&lt;br/&gt;conflicts and compare curves\&quot;]:::blue\nend\nsubgraph API\nValidate[\&quot;GET /api/health&lt;br/&gt;POST /api/validate\&quot;]:::mint\nSubmit[\&quot;POST /api/optimize&lt;br/&gt;POST /api/compare\&quot;]:::mint\nJobs[\&quot;GET /api/jobs&lt;br/&gt;GET /api/jobs/{job_id}&lt;br/&gt;POST /api/jobs/{job_id}/cancel\&quot;]:::mint\nend\nsubgraph Svc\nValidator[\&quot;validator.py&lt;br/&gt;Validate inputs and config&lt;br/&gt;Report capacity warnings\&quot;]:::gold\nManager[\&quot;JobManager \u2022 worker thread&lt;br/&gt;run_single or run_compare&lt;br/&gt;One active job\&quot;]:::gold\nStorage[\&quot;JobStorage \u2022 SQLite&lt;br/&gt;Save progress, snapshots&lt;br/&gt;and results\&quot;]:::gold\nend\nsubgraph Core\nOperators[\&quot;operators.py&lt;br/&gt;Tournament, uniform crossover&lt;br/&gt;and random gene reassignment\&quot;]:::green\nEngine[\&quot;run_ga and run_ma&lt;br/&gt;share run_evolution&lt;br/&gt;Track best, history and budget\&quot;]:::green\nLS[\&quot;MA only \u2022 refine_elites&lt;br/&gt;two_phase_local_search&lt;br/&gt;Repair then hill climb\&quot;]:::green\nend\nsubgraph Domain\nProblem[\&quot;TimetableProblem&lt;br/&gt;Sessions, allowed rooms&lt;br/&gt;and 60- or 120-minute slots\&quot;]:::gray\nChrom[\&quot;TimetableChromosome&lt;br/&gt;(day, slot, room) per session&lt;br/&gt;Decode assignments\&quot;]:::gray\nFitness[\&quot;FitnessEvaluator&lt;br/&gt;Rank by (hard, soft)&lt;br/&gt;Return violation details\&quot;]:::gray\nend\nSetup --&gt; Validate\nValidate --&gt; Validator\nOptimize --&gt; Submit\nSubmit --&gt; Manager\nManager --&gt; Engine\nEngine --&gt; Chrom\nSubmit --&gt; Validator\nOptimize --&gt; Results\nOptimize --&gt; Jobs\nJobs --&gt; Manager\nManager --&gt; Storage\nEngine --&gt; Operators\nEngine --&gt; LS\nOperators --&gt; Problem\nLS --&gt; Fitness\nFitness --&gt; Chrom\nChrom --&gt; Problem\nEngine --&gt; Fitness\nWeb[\&quot;Optional static mount&lt;br/&gt;frontend/build/web&lt;br/&gt;when built\&quot;]:::gray\nWeb --&gt; Results\nBench[\&quot;run_benchmarks.py&lt;br/&gt;Paired seeds and&lt;br/&gt;shared evaluation cap\&quot;]:::gray\nPlots[\&quot;plot_exporter.py&lt;br/&gt;Matplotlib figures&lt;br/&gt;at 300 DPI\&quot;]:::gray\nFiles[\&quot;Experiment outputs&lt;br/&gt;CSV, Markdown&lt;br/&gt;and PNG files\&quot;]:::gray\nBench --&gt; Plots\nPlots --&gt; Files\nBench --&gt; Engine\nclassDef blue fill:#EBF1FF,stroke:#1E3A5F,stroke-width:1.6px,color:#001C3B\nclassDef gold fill:#FEF3C7,stroke:#D97706,stroke-width:1.6px,color:#78350F\nclassDef gray fill:#F8FAFC,stroke:#475569,stroke-width:1.6px,color:#0F172A\nclassDef green fill:#DCFCE7,stroke:#15803D,stroke-width:1.6px,color:#14532D\nclassDef mint fill:#E6F4F2,stroke:#0F766E,stroke-width:1.6px,color:#003733\n&quot;, &quot;config&quot;: null, &quot;version&quot;: &quot;12&quot;}">
-          <mxCell style="group;fillColor=none;strokeColor=none;transparentBounds=1;editIcon=1;lockedGroup=0;" vertex="1" parent="1">
-            <mxGeometry x="0" y="0" width="1220" height="1110" as="geometry" />
-          </mxCell>
-        </UserObject>
-        <UserObject id="vtitle" label="Faculty Timetable Optimizer   /   System architecture" mermaidId="n:title" mermaidBaseStyle="fillColor=none;strokeColor=none;fontSize=21;fontStyle=1;fontColor=#1E3A5F;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;">
-          <mxCell parent="2" style="fillColor=none;strokeColor=none;fontSize=21;fontStyle=1;fontColor=#1E3A5F;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" vertex="1">
-            <mxGeometry x="20.0" y="10.0" width="1180" height="38" as="geometry" />
-          </mxCell>
-        </UserObject>
-        <UserObject id="vUI" label="" mermaidId="n:UI" mermaidBaseStyle="verticalAlign=top;spacingTop=8;fillColor=#FDF4FF;strokeColor=#E879F9;fontColor=#28253D;strokeWidth=1.6;fontSize=14;whiteSpace=wrap;shadow=1;shadowOpacity=6;shadowOffsetX=3;shadowOffsetY=3;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;shadow=0;strokeWidth=1;fontStyle=1;">
-          <mxCell parent="2" style="verticalAlign=top;spacingTop=8;fillColor=#FDF4FF;strokeColor=#E879F9;fontColor=#28253D;strokeWidth=1.6;fontSize=14;whiteSpace=wrap;shadow=1;shadowOpacity=6;shadowOffsetX=3;shadowOffsetY=3;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;shadow=0;strokeWidth=1;fontStyle=1;" vertex="1">
-            <mxGeometry x="22.0" y="59.5" width="926" height="161" as="geometry" />
-          </mxCell>
-        </UserObject>
-        <UserObject id="vUITitle" label="Flutter Web   •   Setup, optimization and results" mermaidId="n:UITitle" mermaidBaseStyle="fillColor=none;strokeColor=none;fontSize=13;fontStyle=1;fontColor=#1E3A5F;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;">
-          <mxCell parent="2" style="fillColor=none;strokeColor=none;fontSize=13;fontStyle=1;fontColor=#1E3A5F;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" vertex="1">
-            <mxGeometry x="40.0" y="67.0" width="890" height="26" as="geometry" />
-          </mxCell>
-        </UserObject>
-        <UserObject id="vAPI" label="" mermaidId="n:API" mermaidBaseStyle="verticalAlign=top;spacingTop=8;fillColor=#FDF4FF;strokeColor=#E879F9;fontColor=#28253D;strokeWidth=1.6;fontSize=14;whiteSpace=wrap;shadow=1;shadowOpacity=6;shadowOffsetX=3;shadowOffsetY=3;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;shadow=0;strokeWidth=1;fontStyle=1;">
-          <mxCell parent="2" style="verticalAlign=top;spacingTop=8;fillColor=#FDF4FF;strokeColor=#E879F9;fontColor=#28253D;strokeWidth=1.6;fontSize=14;whiteSpace=wrap;shadow=1;shadowOpacity=6;shadowOffsetX=3;shadowOffsetY=3;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;shadow=0;strokeWidth=1;fontStyle=1;" vertex="1">
-            <mxGeometry x="22.0" y="259.5" width="926" height="161" as="geometry" />
-          </mxCell>
-        </UserObject>
-        <UserObject id="vAPITitle" label="Layer 4   •   FastAPI and Pydantic" mermaidId="n:APITitle" mermaidBaseStyle="fillColor=none;strokeColor=none;fontSize=13;fontStyle=1;fontColor=#1E3A5F;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;">
-          <mxCell parent="2" style="fillColor=none;strokeColor=none;fontSize=13;fontStyle=1;fontColor=#1E3A5F;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" vertex="1">
-            <mxGeometry x="189.0" y="267.0" width="290" height="26" as="geometry" />
-          </mxCell>
-        </UserObject>
-        <UserObject id="vSvc" label="" mermaidId="n:Svc" mermaidBaseStyle="verticalAlign=top;spacingTop=8;fillColor=#FDF4FF;strokeColor=#E879F9;fontColor=#28253D;strokeWidth=1.6;fontSize=14;whiteSpace=wrap;shadow=1;shadowOpacity=6;shadowOffsetX=3;shadowOffsetY=3;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;shadow=0;strokeWidth=1;fontStyle=1;">
-          <mxCell parent="2" style="verticalAlign=top;spacingTop=8;fillColor=#FDF4FF;strokeColor=#E879F9;fontColor=#28253D;strokeWidth=1.6;fontSize=14;whiteSpace=wrap;shadow=1;shadowOpacity=6;shadowOffsetX=3;shadowOffsetY=3;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;shadow=0;strokeWidth=1;fontStyle=1;" vertex="1">
-            <mxGeometry x="22.0" y="461.5" width="926" height="161" as="geometry" />
-          </mxCell>
-        </UserObject>
-        <UserObject id="vSvcTitle" label="Layer 3   •   Application services" mermaidId="n:SvcTitle" mermaidBaseStyle="fillColor=none;strokeColor=none;fontSize=13;fontStyle=1;fontColor=#1E3A5F;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;">
-          <mxCell parent="2" style="fillColor=none;strokeColor=none;fontSize=13;fontStyle=1;fontColor=#1E3A5F;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" vertex="1">
-            <mxGeometry x="189.0" y="469.0" width="290" height="26" as="geometry" />
-          </mxCell>
-        </UserObject>
-        <UserObject id="vCore" label="" mermaidId="n:Core" mermaidBaseStyle="verticalAlign=top;spacingTop=8;fillColor=#FDF4FF;strokeColor=#E879F9;fontColor=#28253D;strokeWidth=1.6;fontSize=14;whiteSpace=wrap;shadow=1;shadowOpacity=6;shadowOffsetX=3;shadowOffsetY=3;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;shadow=0;strokeWidth=1;fontStyle=1;">
-          <mxCell parent="2" style="verticalAlign=top;spacingTop=8;fillColor=#FDF4FF;strokeColor=#E879F9;fontColor=#28253D;strokeWidth=1.6;fontSize=14;whiteSpace=wrap;shadow=1;shadowOpacity=6;shadowOffsetX=3;shadowOffsetY=3;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;shadow=0;strokeWidth=1;fontStyle=1;" vertex="1">
-            <mxGeometry x="22.0" y="670.5" width="926" height="161" as="geometry" />
-          </mxCell>
-        </UserObject>
-        <UserObject id="vCoreTitle" label="Layer 2   •   Pure Python optimization core" mermaidId="n:CoreTitle" mermaidBaseStyle="fillColor=none;strokeColor=none;fontSize=13;fontStyle=1;fontColor=#1E3A5F;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;">
-          <mxCell parent="2" style="fillColor=none;strokeColor=none;fontSize=13;fontStyle=1;fontColor=#1E3A5F;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" vertex="1">
-            <mxGeometry x="189.0" y="678.0" width="290" height="26" as="geometry" />
-          </mxCell>
-        </UserObject>
-        <UserObject id="vDomain" label="" mermaidId="n:Domain" mermaidBaseStyle="verticalAlign=top;spacingTop=8;fillColor=#FDF4FF;strokeColor=#E879F9;fontColor=#28253D;strokeWidth=1.6;fontSize=14;whiteSpace=wrap;shadow=1;shadowOpacity=6;shadowOffsetX=3;shadowOffsetY=3;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;shadow=0;strokeWidth=1;fontStyle=1;">
-          <mxCell parent="2" style="verticalAlign=top;spacingTop=8;fillColor=#FDF4FF;strokeColor=#E879F9;fontColor=#28253D;strokeWidth=1.6;fontSize=14;whiteSpace=wrap;shadow=1;shadowOpacity=6;shadowOffsetX=3;shadowOffsetY=3;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;shadow=0;strokeWidth=1;fontStyle=1;" vertex="1">
-            <mxGeometry x="22.0" y="888.5" width="926" height="161" as="geometry" />
-          </mxCell>
-        </UserObject>
-        <UserObject id="vDomainTitle" label="Layer 1   •   Domain and fitness" mermaidId="n:DomainTitle" mermaidBaseStyle="fillColor=none;strokeColor=none;fontSize=13;fontStyle=1;fontColor=#1E3A5F;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;">
-          <mxCell parent="2" style="fillColor=none;strokeColor=none;fontSize=13;fontStyle=1;fontColor=#1E3A5F;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" vertex="1">
-            <mxGeometry x="189.0" y="896.0" width="290" height="26" as="geometry" />
-          </mxCell>
-        </UserObject>
-        <UserObject id="vSetup" label="ProblemSetupCubit&#10;Edit inputs, load local samples&#10;Import and export JSON" mermaidId="n:Setup" mermaidBaseStyle="fillColor=#EBF1FF;strokeColor=#1E3A5F;fontColor=#001C3B;strokeWidth=1.6;fontSize=14;whiteSpace=wrap;shadow=1;shadowOpacity=6;shadowOffsetX=3;shadowOffsetY=3;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;">
-          <mxCell parent="2" style="fillColor=#EBF1FF;strokeColor=#1E3A5F;fontColor=#001C3B;strokeWidth=1.6;fontSize=14;whiteSpace=wrap;shadow=1;shadowOpacity=6;shadowOffsetX=3;shadowOffsetY=3;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" vertex="1">
-            <mxGeometry x="45.0" y="108.5" width="270" height="89" as="geometry" />
-          </mxCell>
-        </UserObject>
-        <UserObject id="vOptimize" label="OptimizationCubit&#10;Run, compare, poll and cancel&#10;Browse job history" mermaidId="n:Optimize" mermaidBaseStyle="fillColor=#EBF1FF;strokeColor=#1E3A5F;fontColor=#001C3B;strokeWidth=1.6;fontSize=14;whiteSpace=wrap;shadow=1;shadowOpacity=6;shadowOffsetX=3;shadowOffsetY=3;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;">
-          <mxCell parent="2" style="fillColor=#EBF1FF;strokeColor=#1E3A5F;fontColor=#001C3B;strokeWidth=1.6;fontSize=14;whiteSpace=wrap;shadow=1;shadowOpacity=6;shadowOffsetX=3;shadowOffsetY=3;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" vertex="1">
-            <mxGeometry x="350.0" y="108.5" width="270" height="89" as="geometry" />
-          </mxCell>
-        </UserObject>
-        <UserObject id="vResults" label="Results screen&#10;Filter the timetable, inspect&#10;conflicts and compare curves" mermaidId="n:Results" mermaidBaseStyle="fillColor=#EBF1FF;strokeColor=#1E3A5F;fontColor=#001C3B;strokeWidth=1.6;fontSize=14;whiteSpace=wrap;shadow=1;shadowOpacity=6;shadowOffsetX=3;shadowOffsetY=3;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;">
-          <mxCell parent="2" style="fillColor=#EBF1FF;strokeColor=#1E3A5F;fontColor=#001C3B;strokeWidth=1.6;fontSize=14;whiteSpace=wrap;shadow=1;shadowOpacity=6;shadowOffsetX=3;shadowOffsetY=3;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" vertex="1">
-            <mxGeometry x="655.0" y="108.5" width="270" height="89" as="geometry" />
-          </mxCell>
-        </UserObject>
-        <UserObject id="vValidate" label="GET /api/health&#10;POST /api/validate" mermaidId="n:Validate" mermaidBaseStyle="fillColor=#E6F4F2;strokeColor=#0F766E;fontColor=#003733;strokeWidth=1.6;fontSize=14;whiteSpace=wrap;shadow=1;shadowOpacity=6;shadowOffsetX=3;shadowOffsetY=3;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;">
-          <mxCell parent="2" style="fillColor=#E6F4F2;strokeColor=#0F766E;fontColor=#003733;strokeWidth=1.6;fontSize=14;whiteSpace=wrap;shadow=1;shadowOpacity=6;shadowOffsetX=3;shadowOffsetY=3;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" vertex="1">
-            <mxGeometry x="45.0" y="308.5" width="270" height="89" as="geometry" />
-          </mxCell>
-        </UserObject>
-        <UserObject id="vSubmit" label="POST /api/optimize&#10;POST /api/compare" mermaidId="n:Submit" mermaidBaseStyle="fillColor=#E6F4F2;strokeColor=#0F766E;fontColor=#003733;strokeWidth=1.6;fontSize=14;whiteSpace=wrap;shadow=1;shadowOpacity=6;shadowOffsetX=3;shadowOffsetY=3;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;">
-          <mxCell parent="2" style="fillColor=#E6F4F2;strokeColor=#0F766E;fontColor=#003733;strokeWidth=1.6;fontSize=14;whiteSpace=wrap;shadow=1;shadowOpacity=6;shadowOffsetX=3;shadowOffsetY=3;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" vertex="1">
-            <mxGeometry x="350.0" y="308.5" width="270" height="89" as="geometry" />
-          </mxCell>
-        </UserObject>
-        <UserObject id="vJobs" label="GET /api/jobs&#10;GET /api/jobs/{job_id}&#10;POST /api/jobs/{job_id}/cancel" mermaidId="n:Jobs" mermaidBaseStyle="fillColor=#E6F4F2;strokeColor=#0F766E;fontColor=#003733;strokeWidth=1.6;fontSize=14;whiteSpace=wrap;shadow=1;shadowOpacity=6;shadowOffsetX=3;shadowOffsetY=3;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;">
-          <mxCell parent="2" style="fillColor=#E6F4F2;strokeColor=#0F766E;fontColor=#003733;strokeWidth=1.6;fontSize=14;whiteSpace=wrap;shadow=1;shadowOpacity=6;shadowOffsetX=3;shadowOffsetY=3;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" vertex="1">
-            <mxGeometry x="655.0" y="308.5" width="270" height="89" as="geometry" />
-          </mxCell>
-        </UserObject>
-        <UserObject id="vValidator" label="validator.py&#10;Validate inputs and config&#10;Report capacity warnings" mermaidId="n:Validator" mermaidBaseStyle="fillColor=#FEF3C7;strokeColor=#D97706;fontColor=#78350F;strokeWidth=1.6;fontSize=14;whiteSpace=wrap;shadow=1;shadowOpacity=6;shadowOffsetX=3;shadowOffsetY=3;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;">
-          <mxCell parent="2" style="fillColor=#FEF3C7;strokeColor=#D97706;fontColor=#78350F;strokeWidth=1.6;fontSize=14;whiteSpace=wrap;shadow=1;shadowOpacity=6;shadowOffsetX=3;shadowOffsetY=3;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" vertex="1">
-            <mxGeometry x="45.0" y="510.5" width="270" height="89" as="geometry" />
-          </mxCell>
-        </UserObject>
-        <UserObject id="vManager" label="JobManager • worker thread&#10;run_single or run_compare&#10;One active job" mermaidId="n:Manager" mermaidBaseStyle="fillColor=#FEF3C7;strokeColor=#D97706;fontColor=#78350F;strokeWidth=1.6;fontSize=14;whiteSpace=wrap;shadow=1;shadowOpacity=6;shadowOffsetX=3;shadowOffsetY=3;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;">
-          <mxCell parent="2" style="fillColor=#FEF3C7;strokeColor=#D97706;fontColor=#78350F;strokeWidth=1.6;fontSize=14;whiteSpace=wrap;shadow=1;shadowOpacity=6;shadowOffsetX=3;shadowOffsetY=3;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" vertex="1">
-            <mxGeometry x="350.0" y="510.5" width="270" height="89" as="geometry" />
-          </mxCell>
-        </UserObject>
-        <UserObject id="vStorage" label="JobStorage • SQLite&#10;Save progress, snapshots&#10;and results" mermaidId="n:Storage" mermaidBaseStyle="fillColor=#FEF3C7;strokeColor=#D97706;fontColor=#78350F;strokeWidth=1.6;fontSize=14;whiteSpace=wrap;shadow=1;shadowOpacity=6;shadowOffsetX=3;shadowOffsetY=3;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;">
-          <mxCell parent="2" style="fillColor=#FEF3C7;strokeColor=#D97706;fontColor=#78350F;strokeWidth=1.6;fontSize=14;whiteSpace=wrap;shadow=1;shadowOpacity=6;shadowOffsetX=3;shadowOffsetY=3;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" vertex="1">
-            <mxGeometry x="655.0" y="510.5" width="270" height="89" as="geometry" />
-          </mxCell>
-        </UserObject>
-        <UserObject id="vOperators" label="operators.py&#10;Tournament, uniform crossover&#10;and random gene reassignment" mermaidId="n:Operators" mermaidBaseStyle="fillColor=#DCFCE7;strokeColor=#15803D;fontColor=#14532D;strokeWidth=1.6;fontSize=14;whiteSpace=wrap;shadow=1;shadowOpacity=6;shadowOffsetX=3;shadowOffsetY=3;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;">
-          <mxCell parent="2" style="fillColor=#DCFCE7;strokeColor=#15803D;fontColor=#14532D;strokeWidth=1.6;fontSize=14;whiteSpace=wrap;shadow=1;shadowOpacity=6;shadowOffsetX=3;shadowOffsetY=3;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" vertex="1">
-            <mxGeometry x="45.0" y="719.5" width="270" height="89" as="geometry" />
-          </mxCell>
-        </UserObject>
-        <UserObject id="vEngine" label="run_ga and run_ma&#10;share run_evolution&#10;Track best, history and budget" mermaidId="n:Engine" mermaidBaseStyle="fillColor=#DCFCE7;strokeColor=#15803D;fontColor=#14532D;strokeWidth=1.6;fontSize=14;whiteSpace=wrap;shadow=1;shadowOpacity=6;shadowOffsetX=3;shadowOffsetY=3;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;">
-          <mxCell parent="2" style="fillColor=#DCFCE7;strokeColor=#15803D;fontColor=#14532D;strokeWidth=1.6;fontSize=14;whiteSpace=wrap;shadow=1;shadowOpacity=6;shadowOffsetX=3;shadowOffsetY=3;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" vertex="1">
-            <mxGeometry x="350.0" y="719.5" width="270" height="89" as="geometry" />
-          </mxCell>
-        </UserObject>
-        <UserObject id="vLS" label="MA only • refine_elites&#10;two_phase_local_search&#10;Repair then hill climb" mermaidId="n:LS" mermaidBaseStyle="fillColor=#DCFCE7;strokeColor=#15803D;fontColor=#14532D;strokeWidth=1.6;fontSize=14;whiteSpace=wrap;shadow=1;shadowOpacity=6;shadowOffsetX=3;shadowOffsetY=3;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;">
-          <mxCell parent="2" style="fillColor=#DCFCE7;strokeColor=#15803D;fontColor=#14532D;strokeWidth=1.6;fontSize=14;whiteSpace=wrap;shadow=1;shadowOpacity=6;shadowOffsetX=3;shadowOffsetY=3;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" vertex="1">
-            <mxGeometry x="655.0" y="719.5" width="270" height="89" as="geometry" />
-          </mxCell>
-        </UserObject>
-        <UserObject id="vProblem" label="TimetableProblem&#10;Sessions, allowed rooms&#10;and 60- or 120-minute slots" mermaidId="n:Problem" mermaidBaseStyle="fillColor=#F8FAFC;strokeColor=#475569;fontColor=#0F172A;strokeWidth=1.6;fontSize=14;whiteSpace=wrap;shadow=1;shadowOpacity=6;shadowOffsetX=3;shadowOffsetY=3;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;">
-          <mxCell parent="2" style="fillColor=#F8FAFC;strokeColor=#475569;fontColor=#0F172A;strokeWidth=1.6;fontSize=14;whiteSpace=wrap;shadow=1;shadowOpacity=6;shadowOffsetX=3;shadowOffsetY=3;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" vertex="1">
-            <mxGeometry x="45.0" y="937.5" width="270" height="89" as="geometry" />
-          </mxCell>
-        </UserObject>
-        <UserObject id="vChrom" label="TimetableChromosome&#10;(day, slot, room) per session&#10;Decode assignments" mermaidId="n:Chrom" mermaidBaseStyle="fillColor=#F8FAFC;strokeColor=#475569;fontColor=#0F172A;strokeWidth=1.6;fontSize=14;whiteSpace=wrap;shadow=1;shadowOpacity=6;shadowOffsetX=3;shadowOffsetY=3;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;">
-          <mxCell parent="2" style="fillColor=#F8FAFC;strokeColor=#475569;fontColor=#0F172A;strokeWidth=1.6;fontSize=14;whiteSpace=wrap;shadow=1;shadowOpacity=6;shadowOffsetX=3;shadowOffsetY=3;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" vertex="1">
-            <mxGeometry x="350.0" y="937.5" width="270" height="89" as="geometry" />
-          </mxCell>
-        </UserObject>
-        <UserObject id="vFitness" label="FitnessEvaluator&#10;Rank by (hard, soft)&#10;Return violation details" mermaidId="n:Fitness" mermaidBaseStyle="fillColor=#F8FAFC;strokeColor=#475569;fontColor=#0F172A;strokeWidth=1.6;fontSize=14;whiteSpace=wrap;shadow=1;shadowOpacity=6;shadowOffsetX=3;shadowOffsetY=3;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;">
-          <mxCell parent="2" style="fillColor=#F8FAFC;strokeColor=#475569;fontColor=#0F172A;strokeWidth=1.6;fontSize=14;whiteSpace=wrap;shadow=1;shadowOpacity=6;shadowOffsetX=3;shadowOffsetY=3;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" vertex="1">
-            <mxGeometry x="655.0" y="937.5" width="270" height="89" as="geometry" />
-          </mxCell>
-        </UserObject>
-        <mxCell id="e0" edge="1" parent="2" value="" source="vSetup" target="vValidate" style="edgeStyle=none;noEdgeStyle=1;rounded=1;strokeWidth=1.6;strokeColor=#334155;endArrow=block;endFill=1;fontSize=13;fontColor=#1E3A5F;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=1;entryX=0.5;entryY=0;exitPerimeter=0;entryPerimeter=0;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;">
+        <mxCell id="strip0" value="" vertex="1" parent="1" style="rounded=0;html=0;whiteSpace=wrap;fontFamily=Arial;fontSize=18;fontColor=#17212B;strokeColor=#465562;strokeWidth=1.6;fillColor=#FFFFFF;align=center;verticalAlign=middle;strokeColor=none;fillColor=#E5EAEE;">
+          <mxGeometry x="8" y="6" width="984" height="33" as="geometry" />
+        </mxCell>
+        <mxCell id="heading0" value="Flutter Web" vertex="1" parent="1" style="rounded=0;html=0;whiteSpace=wrap;fontFamily=Arial;fontSize=18;fontColor=#17212B;strokeColor=#465562;strokeWidth=1.6;fillColor=#FFFFFF;align=center;verticalAlign=middle;strokeColor=none;fillColor=#E5EAEE;fontSize=18;fontStyle=1;">
+          <mxGeometry x="380" y="6" width="240" height="33" as="geometry" />
+        </mxCell>
+        <mxCell id="strip1" value="" vertex="1" parent="1" style="rounded=0;html=0;whiteSpace=wrap;fontFamily=Arial;fontSize=18;fontColor=#17212B;strokeColor=#465562;strokeWidth=1.6;fillColor=#FFFFFF;align=center;verticalAlign=middle;strokeColor=none;fillColor=#E5EAEE;">
+          <mxGeometry x="8" y="204" width="984" height="33" as="geometry" />
+        </mxCell>
+        <mxCell id="heading1" value="API   /   FastAPI and Pydantic" vertex="1" parent="1" style="rounded=0;html=0;whiteSpace=wrap;fontFamily=Arial;fontSize=18;fontColor=#17212B;strokeColor=#465562;strokeWidth=1.6;fillColor=#FFFFFF;align=center;verticalAlign=middle;strokeColor=none;fillColor=#E5EAEE;fontSize=18;fontStyle=1;">
+          <mxGeometry x="380" y="204" width="240" height="33" as="geometry" />
+        </mxCell>
+        <mxCell id="strip2" value="" vertex="1" parent="1" style="rounded=0;html=0;whiteSpace=wrap;fontFamily=Arial;fontSize=18;fontColor=#17212B;strokeColor=#465562;strokeWidth=1.6;fillColor=#FFFFFF;align=center;verticalAlign=middle;strokeColor=none;fillColor=#E5EAEE;">
+          <mxGeometry x="8" y="402" width="984" height="33" as="geometry" />
+        </mxCell>
+        <mxCell id="heading2" value="Services" vertex="1" parent="1" style="rounded=0;html=0;whiteSpace=wrap;fontFamily=Arial;fontSize=18;fontColor=#17212B;strokeColor=#465562;strokeWidth=1.6;fillColor=#FFFFFF;align=center;verticalAlign=middle;strokeColor=none;fillColor=#E5EAEE;fontSize=18;fontStyle=1;">
+          <mxGeometry x="380" y="402" width="240" height="33" as="geometry" />
+        </mxCell>
+        <mxCell id="strip3" value="" vertex="1" parent="1" style="rounded=0;html=0;whiteSpace=wrap;fontFamily=Arial;fontSize=18;fontColor=#17212B;strokeColor=#465562;strokeWidth=1.6;fillColor=#FFFFFF;align=center;verticalAlign=middle;strokeColor=none;fillColor=#E5EAEE;">
+          <mxGeometry x="8" y="600" width="984" height="33" as="geometry" />
+        </mxCell>
+        <mxCell id="heading3" value="Optimization core" vertex="1" parent="1" style="rounded=0;html=0;whiteSpace=wrap;fontFamily=Arial;fontSize=18;fontColor=#17212B;strokeColor=#465562;strokeWidth=1.6;fillColor=#FFFFFF;align=center;verticalAlign=middle;strokeColor=none;fillColor=#E5EAEE;fontSize=18;fontStyle=1;">
+          <mxGeometry x="380" y="600" width="240" height="33" as="geometry" />
+        </mxCell>
+        <mxCell id="strip4" value="" vertex="1" parent="1" style="rounded=0;html=0;whiteSpace=wrap;fontFamily=Arial;fontSize=18;fontColor=#17212B;strokeColor=#465562;strokeWidth=1.6;fillColor=#FFFFFF;align=center;verticalAlign=middle;strokeColor=none;fillColor=#E5EAEE;">
+          <mxGeometry x="8" y="798" width="984" height="33" as="geometry" />
+        </mxCell>
+        <mxCell id="heading4" value="Domain" vertex="1" parent="1" style="rounded=0;html=0;whiteSpace=wrap;fontFamily=Arial;fontSize=18;fontColor=#17212B;strokeColor=#465562;strokeWidth=1.6;fillColor=#FFFFFF;align=center;verticalAlign=middle;strokeColor=none;fillColor=#E5EAEE;fontSize=18;fontStyle=1;">
+          <mxGeometry x="380" y="798" width="240" height="33" as="geometry" />
+        </mxCell>
+        <mxCell id="strip5" value="" vertex="1" parent="1" style="rounded=0;html=0;whiteSpace=wrap;fontFamily=Arial;fontSize=18;fontColor=#17212B;strokeColor=#465562;strokeWidth=1.6;fillColor=#FFFFFF;align=center;verticalAlign=middle;strokeColor=none;fillColor=#E5EAEE;">
+          <mxGeometry x="8" y="996" width="984" height="33" as="geometry" />
+        </mxCell>
+        <mxCell id="heading5" value="Offline experiments" vertex="1" parent="1" style="rounded=0;html=0;whiteSpace=wrap;fontFamily=Arial;fontSize=18;fontColor=#17212B;strokeColor=#465562;strokeWidth=1.6;fillColor=#FFFFFF;align=center;verticalAlign=middle;strokeColor=none;fillColor=#E5EAEE;fontSize=18;fontStyle=1;">
+          <mxGeometry x="380" y="996" width="240" height="33" as="geometry" />
+        </mxCell>
+        <mxCell id="Setup" value="ProblemSetupCubit" vertex="1" parent="1" style="rounded=0;html=0;whiteSpace=wrap;fontFamily=Arial;fontSize=18;fontColor=#17212B;strokeColor=#465562;strokeWidth=1.6;fillColor=#FFFFFF;align=center;verticalAlign=middle;verticalAlign=top;spacingTop=6;fontStyle=1;fontSize=19;fillColor=#E9EEF1;">
+          <mxGeometry x="10" y="52" width="288" height="96" as="geometry" />
+        </mxCell>
+        <mxCell id="Setup-fields" value="Edit data, load samples&#10;Import or export JSON" vertex="1" parent="Setup" style="rounded=0;html=0;whiteSpace=wrap;fontFamily=Arial;fontSize=18;fontColor=#17212B;strokeColor=#465562;strokeWidth=1.6;fillColor=#FFFFFF;align=center;verticalAlign=middle;connectable=0;">
+          <mxGeometry x="0" y="36" width="288" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="Optimize" value="OptimizationCubit" vertex="1" parent="1" style="rounded=0;html=0;whiteSpace=wrap;fontFamily=Arial;fontSize=18;fontColor=#17212B;strokeColor=#465562;strokeWidth=1.6;fillColor=#FFFFFF;align=center;verticalAlign=middle;verticalAlign=top;spacingTop=6;fontStyle=1;fontSize=19;fillColor=#E9EEF1;">
+          <mxGeometry x="356" y="52" width="288" height="96" as="geometry" />
+        </mxCell>
+        <mxCell id="Optimize-fields" value="Start, poll or cancel a run&#10;Browse saved jobs" vertex="1" parent="Optimize" style="rounded=0;html=0;whiteSpace=wrap;fontFamily=Arial;fontSize=18;fontColor=#17212B;strokeColor=#465562;strokeWidth=1.6;fillColor=#FFFFFF;align=center;verticalAlign=middle;connectable=0;">
+          <mxGeometry x="0" y="36" width="288" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="Results" value="Results" vertex="1" parent="1" style="rounded=0;html=0;whiteSpace=wrap;fontFamily=Arial;fontSize=18;fontColor=#17212B;strokeColor=#465562;strokeWidth=1.6;fillColor=#FFFFFF;align=center;verticalAlign=middle;verticalAlign=top;spacingTop=6;fontStyle=1;fontSize=19;fillColor=#E9EEF1;">
+          <mxGeometry x="702" y="52" width="288" height="96" as="geometry" />
+        </mxCell>
+        <mxCell id="Results-fields" value="Filter the timetable&#10;Inspect clashes and scores" vertex="1" parent="Results" style="rounded=0;html=0;whiteSpace=wrap;fontFamily=Arial;fontSize=18;fontColor=#17212B;strokeColor=#465562;strokeWidth=1.6;fillColor=#FFFFFF;align=center;verticalAlign=middle;connectable=0;">
+          <mxGeometry x="0" y="36" width="288" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="Validation" value="Health and validation" vertex="1" parent="1" style="rounded=0;html=0;whiteSpace=wrap;fontFamily=Arial;fontSize=18;fontColor=#17212B;strokeColor=#465562;strokeWidth=1.6;fillColor=#FFFFFF;align=center;verticalAlign=middle;verticalAlign=top;spacingTop=6;fontStyle=1;fontSize=19;fillColor=#E9EEF1;">
+          <mxGeometry x="10" y="250" width="288" height="96" as="geometry" />
+        </mxCell>
+        <mxCell id="Validation-fields" value="GET /api/health&#10;POST /api/validate" vertex="1" parent="Validation" style="rounded=0;html=0;whiteSpace=wrap;fontFamily=Arial;fontSize=18;fontColor=#17212B;strokeColor=#465562;strokeWidth=1.6;fillColor=#FFFFFF;align=center;verticalAlign=middle;connectable=0;">
+          <mxGeometry x="0" y="36" width="288" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="Submit" value="Run requests" vertex="1" parent="1" style="rounded=0;html=0;whiteSpace=wrap;fontFamily=Arial;fontSize=18;fontColor=#17212B;strokeColor=#465562;strokeWidth=1.6;fillColor=#FFFFFF;align=center;verticalAlign=middle;verticalAlign=top;spacingTop=6;fontStyle=1;fontSize=19;fillColor=#E9EEF1;">
+          <mxGeometry x="356" y="250" width="288" height="96" as="geometry" />
+        </mxCell>
+        <mxCell id="Submit-fields" value="POST /api/optimize&#10;POST /api/compare" vertex="1" parent="Submit" style="rounded=0;html=0;whiteSpace=wrap;fontFamily=Arial;fontSize=18;fontColor=#17212B;strokeColor=#465562;strokeWidth=1.6;fillColor=#FFFFFF;align=center;verticalAlign=middle;connectable=0;">
+          <mxGeometry x="0" y="36" width="288" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="Jobs" value="Job requests" vertex="1" parent="1" style="rounded=0;html=0;whiteSpace=wrap;fontFamily=Arial;fontSize=18;fontColor=#17212B;strokeColor=#465562;strokeWidth=1.6;fillColor=#FFFFFF;align=center;verticalAlign=middle;verticalAlign=top;spacingTop=6;fontStyle=1;fontSize=19;fillColor=#E9EEF1;">
+          <mxGeometry x="702" y="250" width="288" height="96" as="geometry" />
+        </mxCell>
+        <mxCell id="Jobs-fields" value="GET /api/jobs, /api/jobs/{job_id}&#10;POST /api/jobs/{job_id}/cancel" vertex="1" parent="Jobs" style="rounded=0;html=0;whiteSpace=wrap;fontFamily=Arial;fontSize=18;fontColor=#17212B;strokeColor=#465562;strokeWidth=1.6;fillColor=#FFFFFF;align=center;verticalAlign=middle;connectable=0;">
+          <mxGeometry x="0" y="36" width="288" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="Validator" value="validator.py" vertex="1" parent="1" style="rounded=0;html=0;whiteSpace=wrap;fontFamily=Arial;fontSize=18;fontColor=#17212B;strokeColor=#465562;strokeWidth=1.6;fillColor=#FFFFFF;align=center;verticalAlign=middle;verticalAlign=top;spacingTop=6;fontStyle=1;fontSize=19;fillColor=#E9EEF1;">
+          <mxGeometry x="10" y="448" width="288" height="96" as="geometry" />
+        </mxCell>
+        <mxCell id="Validator-fields" value="Check inputs and settings&#10;Report capacity warnings" vertex="1" parent="Validator" style="rounded=0;html=0;whiteSpace=wrap;fontFamily=Arial;fontSize=18;fontColor=#17212B;strokeColor=#465562;strokeWidth=1.6;fillColor=#FFFFFF;align=center;verticalAlign=middle;connectable=0;">
+          <mxGeometry x="0" y="36" width="288" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="Manager" value="JobManager" vertex="1" parent="1" style="rounded=0;html=0;whiteSpace=wrap;fontFamily=Arial;fontSize=18;fontColor=#17212B;strokeColor=#465562;strokeWidth=1.6;fillColor=#FFFFFF;align=center;verticalAlign=middle;verticalAlign=top;spacingTop=6;fontStyle=1;fontSize=19;fillColor=#273441;fontColor=#FFFFFF;">
+          <mxGeometry x="356" y="448" width="288" height="96" as="geometry" />
+        </mxCell>
+        <mxCell id="Manager-fields" value="Run one job at a time&#10;Publish progress and results" vertex="1" parent="Manager" style="rounded=0;html=0;whiteSpace=wrap;fontFamily=Arial;fontSize=18;fontColor=#17212B;strokeColor=#465562;strokeWidth=1.6;fillColor=#FFFFFF;align=center;verticalAlign=middle;connectable=0;">
+          <mxGeometry x="0" y="36" width="288" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="Store" value="JobStorage" vertex="1" parent="1" style="rounded=0;html=0;whiteSpace=wrap;fontFamily=Arial;fontSize=18;fontColor=#17212B;strokeColor=#465562;strokeWidth=1.6;fillColor=#FFFFFF;align=center;verticalAlign=middle;verticalAlign=top;spacingTop=6;fontStyle=1;fontSize=19;fillColor=#E9EEF1;">
+          <mxGeometry x="702" y="448" width="288" height="96" as="geometry" />
+        </mxCell>
+        <mxCell id="Store-fields" value="Save snapshots and results&#10;in SQLite" vertex="1" parent="Store" style="rounded=0;html=0;whiteSpace=wrap;fontFamily=Arial;fontSize=18;fontColor=#17212B;strokeColor=#465562;strokeWidth=1.6;fillColor=#FFFFFF;align=center;verticalAlign=middle;connectable=0;">
+          <mxGeometry x="0" y="36" width="288" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="Ops" value="operators.py" vertex="1" parent="1" style="rounded=0;html=0;whiteSpace=wrap;fontFamily=Arial;fontSize=18;fontColor=#17212B;strokeColor=#465562;strokeWidth=1.6;fillColor=#FFFFFF;align=center;verticalAlign=middle;verticalAlign=top;spacingTop=6;fontStyle=1;fontSize=19;fillColor=#E9EEF1;">
+          <mxGeometry x="10" y="646" width="288" height="96" as="geometry" />
+        </mxCell>
+        <mxCell id="Ops-fields" value="Tournament selection&#10;Uniform crossover, mutation" vertex="1" parent="Ops" style="rounded=0;html=0;whiteSpace=wrap;fontFamily=Arial;fontSize=18;fontColor=#17212B;strokeColor=#465562;strokeWidth=1.6;fillColor=#FFFFFF;align=center;verticalAlign=middle;connectable=0;">
+          <mxGeometry x="0" y="36" width="288" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="Engine" value="run_ga() and run_ma()" vertex="1" parent="1" style="rounded=0;html=0;whiteSpace=wrap;fontFamily=Arial;fontSize=18;fontColor=#17212B;strokeColor=#465562;strokeWidth=1.6;fillColor=#FFFFFF;align=center;verticalAlign=middle;verticalAlign=top;spacingTop=6;fontStyle=1;fontSize=19;fillColor=#273441;fontColor=#FFFFFF;">
+          <mxGeometry x="356" y="646" width="288" height="96" as="geometry" />
+        </mxCell>
+        <mxCell id="Engine-fields" value="Share run_evolution()&#10;Count every evaluation" vertex="1" parent="Engine" style="rounded=0;html=0;whiteSpace=wrap;fontFamily=Arial;fontSize=18;fontColor=#17212B;strokeColor=#465562;strokeWidth=1.6;fillColor=#FFFFFF;align=center;verticalAlign=middle;connectable=0;">
+          <mxGeometry x="0" y="36" width="288" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="LS" value="MA local search" vertex="1" parent="1" style="rounded=0;html=0;whiteSpace=wrap;fontFamily=Arial;fontSize=18;fontColor=#17212B;strokeColor=#465562;strokeWidth=1.6;fillColor=#FFFFFF;align=center;verticalAlign=middle;verticalAlign=top;spacingTop=6;fontStyle=1;fontSize=19;fillColor=#E9EEF1;">
+          <mxGeometry x="702" y="646" width="288" height="96" as="geometry" />
+        </mxCell>
+        <mxCell id="LS-fields" value="Repair clashes first&#10;Then reduce soft penalties" vertex="1" parent="LS" style="rounded=0;html=0;whiteSpace=wrap;fontFamily=Arial;fontSize=18;fontColor=#17212B;strokeColor=#465562;strokeWidth=1.6;fillColor=#FFFFFF;align=center;verticalAlign=middle;connectable=0;">
+          <mxGeometry x="0" y="36" width="288" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="Problem" value="TimetableProblem" vertex="1" parent="1" style="rounded=0;html=0;whiteSpace=wrap;fontFamily=Arial;fontSize=18;fontColor=#17212B;strokeColor=#465562;strokeWidth=1.6;fillColor=#FFFFFF;align=center;verticalAlign=middle;verticalAlign=top;spacingTop=6;fontStyle=1;fontSize=19;fillColor=#E9EEF1;">
+          <mxGeometry x="10" y="844" width="288" height="96" as="geometry" />
+        </mxCell>
+        <mxCell id="Problem-fields" value="Expand weekly sessions&#10;Restrict rooms by course" vertex="1" parent="Problem" style="rounded=0;html=0;whiteSpace=wrap;fontFamily=Arial;fontSize=18;fontColor=#17212B;strokeColor=#465562;strokeWidth=1.6;fillColor=#FFFFFF;align=center;verticalAlign=middle;connectable=0;">
+          <mxGeometry x="0" y="36" width="288" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="Chrom" value="TimetableChromosome" vertex="1" parent="1" style="rounded=0;html=0;whiteSpace=wrap;fontFamily=Arial;fontSize=18;fontColor=#17212B;strokeColor=#465562;strokeWidth=1.6;fillColor=#FFFFFF;align=center;verticalAlign=middle;verticalAlign=top;spacingTop=6;fontStyle=1;fontSize=19;fillColor=#E9EEF1;">
+          <mxGeometry x="356" y="844" width="288" height="96" as="geometry" />
+        </mxCell>
+        <mxCell id="Chrom-fields" value="Store day, slot and room&#10;Decode assignments" vertex="1" parent="Chrom" style="rounded=0;html=0;whiteSpace=wrap;fontFamily=Arial;fontSize=18;fontColor=#17212B;strokeColor=#465562;strokeWidth=1.6;fillColor=#FFFFFF;align=center;verticalAlign=middle;connectable=0;">
+          <mxGeometry x="0" y="36" width="288" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="Fitness" value="FitnessEvaluator" vertex="1" parent="1" style="rounded=0;html=0;whiteSpace=wrap;fontFamily=Arial;fontSize=18;fontColor=#17212B;strokeColor=#465562;strokeWidth=1.6;fillColor=#FFFFFF;align=center;verticalAlign=middle;verticalAlign=top;spacingTop=6;fontStyle=1;fontSize=19;fillColor=#E9EEF1;">
+          <mxGeometry x="702" y="844" width="288" height="96" as="geometry" />
+        </mxCell>
+        <mxCell id="Fitness-fields" value="Rank by (hard, soft)&#10;Identify affected sessions" vertex="1" parent="Fitness" style="rounded=0;html=0;whiteSpace=wrap;fontFamily=Arial;fontSize=18;fontColor=#17212B;strokeColor=#465562;strokeWidth=1.6;fillColor=#FFFFFF;align=center;verticalAlign=middle;connectable=0;">
+          <mxGeometry x="0" y="36" width="288" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="Records" value="Experiment records" vertex="1" parent="1" style="rounded=0;html=0;whiteSpace=wrap;fontFamily=Arial;fontSize=18;fontColor=#17212B;strokeColor=#465562;strokeWidth=1.6;fillColor=#FFFFFF;align=center;verticalAlign=middle;verticalAlign=top;spacingTop=6;fontStyle=1;fontSize=19;fillColor=#E9EEF1;">
+          <mxGeometry x="10" y="1042" width="288" height="96" as="geometry" />
+        </mxCell>
+        <mxCell id="Records-fields" value="CSV measurements&#10;Markdown summary" vertex="1" parent="Records" style="rounded=0;html=0;whiteSpace=wrap;fontFamily=Arial;fontSize=18;fontColor=#17212B;strokeColor=#465562;strokeWidth=1.6;fillColor=#FFFFFF;align=center;verticalAlign=middle;connectable=0;">
+          <mxGeometry x="0" y="36" width="288" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="Bench" value="run_benchmarks.py" vertex="1" parent="1" style="rounded=0;html=0;whiteSpace=wrap;fontFamily=Arial;fontSize=18;fontColor=#17212B;strokeColor=#465562;strokeWidth=1.6;fillColor=#FFFFFF;align=center;verticalAlign=middle;verticalAlign=top;spacingTop=6;fontStyle=1;fontSize=19;fillColor=#273441;fontColor=#FFFFFF;">
+          <mxGeometry x="356" y="1042" width="288" height="96" as="geometry" />
+        </mxCell>
+        <mxCell id="Bench-fields" value="Run both algorithms&#10;Use paired seeds and limits" vertex="1" parent="Bench" style="rounded=0;html=0;whiteSpace=wrap;fontFamily=Arial;fontSize=18;fontColor=#17212B;strokeColor=#465562;strokeWidth=1.6;fillColor=#FFFFFF;align=center;verticalAlign=middle;connectable=0;">
+          <mxGeometry x="0" y="36" width="288" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="Plots" value="plot_exporter.py" vertex="1" parent="1" style="rounded=0;html=0;whiteSpace=wrap;fontFamily=Arial;fontSize=18;fontColor=#17212B;strokeColor=#465562;strokeWidth=1.6;fillColor=#FFFFFF;align=center;verticalAlign=middle;verticalAlign=top;spacingTop=6;fontStyle=1;fontSize=19;fillColor=#E9EEF1;">
+          <mxGeometry x="702" y="1042" width="288" height="96" as="geometry" />
+        </mxCell>
+        <mxCell id="Plots-fields" value="Render Matplotlib charts&#10;Save 300 DPI PNG files" vertex="1" parent="Plots" style="rounded=0;html=0;whiteSpace=wrap;fontFamily=Arial;fontSize=18;fontColor=#17212B;strokeColor=#465562;strokeWidth=1.6;fillColor=#FFFFFF;align=center;verticalAlign=middle;connectable=0;">
+          <mxGeometry x="0" y="36" width="288" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="Setup-Validation" source="Setup" target="Validation" parent="1" edge="1" value="" style="edgeStyle=none;rounded=0;endArrow=open;endSize=9;endFill=0;jumpStyle=arc;jumpSize=9;strokeWidth=1.9;strokeColor=#344554;fontFamily=Arial;fontSize=17;fontColor=#182432;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=1;entryX=0.5;entryY=0;exitPerimeter=0;entryPerimeter=0;">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="e1" edge="1" parent="2" value="" source="vValidate" target="vValidator" style="edgeStyle=none;noEdgeStyle=1;rounded=1;strokeWidth=1.6;strokeColor=#334155;endArrow=block;endFill=1;fontSize=13;fontColor=#1E3A5F;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=1;entryX=0.5;entryY=0;exitPerimeter=0;entryPerimeter=0;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;">
+        <mxCell id="Optimize-Submit" source="Optimize" target="Submit" parent="1" edge="1" value="" style="edgeStyle=none;rounded=0;endArrow=open;endSize=9;endFill=0;jumpStyle=arc;jumpSize=9;strokeWidth=1.9;strokeColor=#344554;fontFamily=Arial;fontSize=17;fontColor=#182432;labelBackgroundColor=#FFFFFF;exitX=0.94;exitY=1;entryX=0.94;entryY=0;exitPerimeter=0;entryPerimeter=0;">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="e2" edge="1" parent="2" value="" source="vOptimize" target="vSubmit" style="edgeStyle=none;noEdgeStyle=1;rounded=1;strokeWidth=1.6;strokeColor=#334155;endArrow=block;endFill=1;fontSize=13;fontColor=#1E3A5F;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=1;entryX=0.5;entryY=0;exitPerimeter=0;entryPerimeter=0;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;">
+        <mxCell id="Validation-Validator" source="Validation" target="Validator" parent="1" edge="1" value="" style="edgeStyle=none;rounded=0;endArrow=open;endSize=9;endFill=0;jumpStyle=arc;jumpSize=9;strokeWidth=1.9;strokeColor=#344554;fontFamily=Arial;fontSize=17;fontColor=#182432;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=1;entryX=0.5;entryY=0;exitPerimeter=0;entryPerimeter=0;">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="e3" edge="1" parent="2" value="" source="vSubmit" target="vManager" style="edgeStyle=none;noEdgeStyle=1;rounded=1;strokeWidth=1.6;strokeColor=#334155;endArrow=block;endFill=1;fontSize=13;fontColor=#1E3A5F;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=1;entryX=0.5;entryY=0;exitPerimeter=0;entryPerimeter=0;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;">
+        <mxCell id="Submit-Manager" source="Submit" target="Manager" parent="1" edge="1" value="" style="edgeStyle=none;rounded=0;endArrow=open;endSize=9;endFill=0;jumpStyle=arc;jumpSize=9;strokeWidth=1.9;strokeColor=#344554;fontFamily=Arial;fontSize=17;fontColor=#182432;labelBackgroundColor=#FFFFFF;exitX=0.94;exitY=1;entryX=0.94;entryY=0;exitPerimeter=0;entryPerimeter=0;">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="e4" edge="1" parent="2" value="" source="vManager" target="vEngine" style="edgeStyle=none;noEdgeStyle=1;rounded=1;strokeWidth=1.6;strokeColor=#334155;endArrow=block;endFill=1;fontSize=13;fontColor=#1E3A5F;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=1;entryX=0.5;entryY=0;exitPerimeter=0;entryPerimeter=0;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;">
+        <mxCell id="Manager-Engine" source="Manager" target="Engine" parent="1" edge="1" value="" style="edgeStyle=none;rounded=0;endArrow=open;endSize=9;endFill=0;jumpStyle=arc;jumpSize=9;strokeWidth=1.9;strokeColor=#344554;fontFamily=Arial;fontSize=17;fontColor=#182432;labelBackgroundColor=#FFFFFF;exitX=0.94;exitY=1;entryX=0.94;entryY=0;exitPerimeter=0;entryPerimeter=0;">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="e5" edge="1" parent="2" value="" source="vEngine" target="vChrom" style="edgeStyle=none;noEdgeStyle=1;rounded=1;strokeWidth=1.6;strokeColor=#334155;endArrow=block;endFill=1;fontSize=13;fontColor=#1E3A5F;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=1;entryX=0.5;entryY=0;exitPerimeter=0;entryPerimeter=0;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;">
+        <mxCell id="Engine-Chrom" source="Engine" target="Chrom" parent="1" edge="1" value="" style="edgeStyle=none;rounded=0;endArrow=open;endSize=9;endFill=0;jumpStyle=arc;jumpSize=9;strokeWidth=1.9;strokeColor=#344554;fontFamily=Arial;fontSize=17;fontColor=#182432;labelBackgroundColor=#FFFFFF;exitX=0.94;exitY=1;entryX=0.94;entryY=0;exitPerimeter=0;entryPerimeter=0;">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="e6" edge="1" parent="2" value="" source="vSubmit" target="vValidator" style="edgeStyle=none;noEdgeStyle=1;rounded=1;strokeWidth=1.6;strokeColor=#334155;endArrow=block;endFill=1;fontSize=13;fontColor=#1E3A5F;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=1;entryX=0.5;entryY=0;exitPerimeter=0;entryPerimeter=0;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;">
+        <mxCell id="Ops-Problem" source="Ops" target="Problem" parent="1" edge="1" value="" style="edgeStyle=none;rounded=0;endArrow=open;endSize=9;endFill=0;jumpStyle=arc;jumpSize=9;strokeWidth=1.9;strokeColor=#344554;fontFamily=Arial;fontSize=17;fontColor=#182432;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=1;entryX=0.5;entryY=0;exitPerimeter=0;entryPerimeter=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="LS-Fitness" source="LS" target="Fitness" parent="1" edge="1" value="" style="edgeStyle=none;rounded=0;endArrow=open;endSize=9;endFill=0;jumpStyle=arc;jumpSize=9;strokeWidth=1.9;strokeColor=#344554;fontFamily=Arial;fontSize=17;fontColor=#182432;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=1;entryX=0.5;entryY=0;exitPerimeter=0;entryPerimeter=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="Optimize-Results" source="Optimize" target="Results" parent="1" edge="1" value="" style="edgeStyle=none;rounded=0;endArrow=open;endSize=9;endFill=0;jumpStyle=arc;jumpSize=9;strokeWidth=1.9;strokeColor=#344554;fontFamily=Arial;fontSize=17;fontColor=#182432;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.5;entryX=0;entryY=0.5;exitPerimeter=0;entryPerimeter=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="Manager-Store" source="Manager" target="Store" parent="1" edge="1" value="" style="edgeStyle=none;rounded=0;endArrow=open;endSize=9;endFill=0;jumpStyle=arc;jumpSize=9;strokeWidth=1.9;strokeColor=#344554;fontFamily=Arial;fontSize=17;fontColor=#182432;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.5;entryX=0;entryY=0.5;exitPerimeter=0;entryPerimeter=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="Engine-LS" source="Engine" target="LS" parent="1" edge="1" value="" style="edgeStyle=none;rounded=0;endArrow=open;endSize=9;endFill=0;jumpStyle=arc;jumpSize=9;strokeWidth=1.9;strokeColor=#344554;fontFamily=Arial;fontSize=17;fontColor=#182432;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.5;entryX=0;entryY=0.5;exitPerimeter=0;entryPerimeter=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="Bench-Plots" source="Bench" target="Plots" parent="1" edge="1" value="" style="edgeStyle=none;rounded=0;endArrow=open;endSize=9;endFill=0;jumpStyle=arc;jumpSize=9;strokeWidth=1.9;strokeColor=#344554;fontFamily=Arial;fontSize=17;fontColor=#182432;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.5;entryX=0;entryY=0.5;exitPerimeter=0;entryPerimeter=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="Engine-Ops" source="Engine" target="Ops" parent="1" edge="1" value="" style="edgeStyle=none;rounded=0;endArrow=open;endSize=9;endFill=0;jumpStyle=arc;jumpSize=9;strokeWidth=1.9;strokeColor=#344554;fontFamily=Arial;fontSize=17;fontColor=#182432;labelBackgroundColor=#FFFFFF;exitX=0;exitY=0.5;entryX=1;entryY=0.5;exitPerimeter=0;entryPerimeter=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="Chrom-Problem" source="Chrom" target="Problem" parent="1" edge="1" value="" style="edgeStyle=none;rounded=0;endArrow=open;endSize=9;endFill=0;jumpStyle=arc;jumpSize=9;strokeWidth=1.9;strokeColor=#344554;fontFamily=Arial;fontSize=17;fontColor=#182432;labelBackgroundColor=#FFFFFF;exitX=0;exitY=0.5;entryX=1;entryY=0.5;exitPerimeter=0;entryPerimeter=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="Fitness-Chrom" source="Fitness" target="Chrom" parent="1" edge="1" value="" style="edgeStyle=none;rounded=0;endArrow=open;endSize=9;endFill=0;jumpStyle=arc;jumpSize=9;strokeWidth=1.9;strokeColor=#344554;fontFamily=Arial;fontSize=17;fontColor=#182432;labelBackgroundColor=#FFFFFF;exitX=0;exitY=0.5;entryX=1;entryY=0.5;exitPerimeter=0;entryPerimeter=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="Bench-Records" source="Bench" target="Records" parent="1" edge="1" value="" style="edgeStyle=none;rounded=0;endArrow=open;endSize=9;endFill=0;jumpStyle=arc;jumpSize=9;strokeWidth=1.9;strokeColor=#344554;fontFamily=Arial;fontSize=17;fontColor=#182432;labelBackgroundColor=#FFFFFF;exitX=0;exitY=0.5;entryX=1;entryY=0.5;exitPerimeter=0;entryPerimeter=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="Submit-Validator" source="Submit" target="Validator" parent="1" edge="1" value="" style="edgeStyle=none;rounded=0;endArrow=open;endSize=9;endFill=0;jumpStyle=arc;jumpSize=9;strokeWidth=1.9;strokeColor=#344554;fontFamily=Arial;fontSize=17;fontColor=#182432;labelBackgroundColor=#FFFFFF;exitX=0;exitY=0.8;entryX=1;entryY=0.2;exitPerimeter=0;entryPerimeter=0;">
           <mxGeometry relative="1" as="geometry">
             <Array as="points">
-              <mxPoint x="485" y="433" />
-              <mxPoint x="180" y="433" />
+              <mxPoint x="315" y="326.8" />
+              <mxPoint x="315" y="467.2" />
             </Array>
           </mxGeometry>
         </mxCell>
-        <mxCell id="e7" edge="1" parent="2" value="" source="vOptimize" target="vResults" style="edgeStyle=none;noEdgeStyle=1;rounded=1;strokeWidth=1.6;strokeColor=#334155;endArrow=block;endFill=1;fontSize=13;fontColor=#1E3A5F;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.5;entryX=0;entryY=0.5;exitPerimeter=0;entryPerimeter=0;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="e8" edge="1" parent="2" value="" source="vOptimize" target="vJobs" style="edgeStyle=none;noEdgeStyle=1;rounded=1;strokeWidth=1.6;strokeColor=#334155;endArrow=block;endFill=1;fontSize=13;fontColor=#1E3A5F;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=1;entryX=0.5;entryY=0;exitPerimeter=0;entryPerimeter=0;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;">
+        <mxCell id="Optimize-Jobs" source="Optimize" target="Jobs" parent="1" edge="1" value="" style="edgeStyle=none;rounded=0;endArrow=open;endSize=9;endFill=0;jumpStyle=arc;jumpSize=9;strokeWidth=1.9;strokeColor=#344554;fontFamily=Arial;fontSize=17;fontColor=#182432;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.8;entryX=0;entryY=0.2;exitPerimeter=0;entryPerimeter=0;">
           <mxGeometry relative="1" as="geometry">
             <Array as="points">
-              <mxPoint x="485" y="243" />
-              <mxPoint x="790" y="243" />
+              <mxPoint x="674" y="128.8" />
+              <mxPoint x="674" y="269.2" />
             </Array>
           </mxGeometry>
         </mxCell>
-        <mxCell id="e9" edge="1" parent="2" value="" source="vJobs" target="vManager" style="edgeStyle=none;noEdgeStyle=1;rounded=1;strokeWidth=1.6;strokeColor=#334155;endArrow=block;endFill=1;fontSize=13;fontColor=#1E3A5F;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=1;entryX=0.5;entryY=0;exitPerimeter=0;entryPerimeter=0;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;">
+        <mxCell id="Jobs-Manager" source="Jobs" target="Manager" parent="1" edge="1" value="" style="edgeStyle=none;rounded=0;endArrow=open;endSize=9;endFill=0;jumpStyle=arc;jumpSize=9;strokeWidth=1.9;strokeColor=#344554;fontFamily=Arial;fontSize=17;fontColor=#182432;labelBackgroundColor=#FFFFFF;exitX=0;exitY=0.8;entryX=1;entryY=0.2;exitPerimeter=0;entryPerimeter=0;">
           <mxGeometry relative="1" as="geometry">
             <Array as="points">
-              <mxPoint x="790" y="447" />
-              <mxPoint x="485" y="447" />
+              <mxPoint x="674" y="326.8" />
+              <mxPoint x="674" y="467.2" />
             </Array>
           </mxGeometry>
         </mxCell>
-        <mxCell id="e10" edge="1" parent="2" value="" source="vManager" target="vStorage" style="edgeStyle=none;noEdgeStyle=1;rounded=1;strokeWidth=1.6;strokeColor=#334155;endArrow=block;endFill=1;fontSize=13;fontColor=#1E3A5F;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.5;entryX=0;entryY=0.5;exitPerimeter=0;entryPerimeter=0;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="e11" edge="1" parent="2" value="" source="vEngine" target="vOperators" style="edgeStyle=none;noEdgeStyle=1;rounded=1;strokeWidth=1.6;strokeColor=#334155;endArrow=block;endFill=1;fontSize=13;fontColor=#1E3A5F;labelBackgroundColor=#FFFFFF;exitX=0;exitY=0.5;entryX=1;entryY=0.5;exitPerimeter=0;entryPerimeter=0;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="e12" edge="1" parent="2" value="" source="vEngine" target="vLS" style="edgeStyle=none;noEdgeStyle=1;rounded=1;strokeWidth=1.6;strokeColor=#334155;endArrow=block;endFill=1;fontSize=13;fontColor=#1E3A5F;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.5;entryX=0;entryY=0.5;exitPerimeter=0;entryPerimeter=0;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="e13" edge="1" parent="2" value="" source="vOperators" target="vProblem" style="edgeStyle=none;noEdgeStyle=1;rounded=1;strokeWidth=1.6;strokeColor=#334155;endArrow=block;endFill=1;fontSize=13;fontColor=#1E3A5F;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=1;entryX=0.5;entryY=0;exitPerimeter=0;entryPerimeter=0;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="e14" edge="1" parent="2" value="" source="vLS" target="vFitness" style="edgeStyle=none;noEdgeStyle=1;rounded=1;strokeWidth=1.6;strokeColor=#334155;endArrow=block;endFill=1;fontSize=13;fontColor=#1E3A5F;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=1;entryX=0.5;entryY=0;exitPerimeter=0;entryPerimeter=0;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="e15" edge="1" parent="2" value="" source="vFitness" target="vChrom" style="edgeStyle=none;noEdgeStyle=1;rounded=1;strokeWidth=1.6;strokeColor=#334155;endArrow=block;endFill=1;fontSize=13;fontColor=#1E3A5F;labelBackgroundColor=#FFFFFF;exitX=0;exitY=0.5;entryX=1;entryY=0.5;exitPerimeter=0;entryPerimeter=0;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="e16" edge="1" parent="2" value="" source="vChrom" target="vProblem" style="edgeStyle=none;noEdgeStyle=1;rounded=1;strokeWidth=1.6;strokeColor=#334155;endArrow=block;endFill=1;fontSize=13;fontColor=#1E3A5F;labelBackgroundColor=#FFFFFF;exitX=0;exitY=0.5;entryX=1;entryY=0.5;exitPerimeter=0;entryPerimeter=0;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="e17" edge="1" parent="2" value="" source="vEngine" target="vFitness" style="edgeStyle=none;noEdgeStyle=1;rounded=1;strokeWidth=1.6;strokeColor=#334155;endArrow=block;endFill=1;fontSize=13;fontColor=#1E3A5F;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=1;entryX=0.5;entryY=0;exitPerimeter=0;entryPerimeter=0;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;">
+        <mxCell id="Engine-Fitness" source="Engine" target="Fitness" parent="1" edge="1" value="" style="edgeStyle=none;rounded=0;endArrow=open;endSize=9;endFill=0;jumpStyle=arc;jumpSize=9;strokeWidth=1.9;strokeColor=#344554;fontFamily=Arial;fontSize=17;fontColor=#182432;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.8;entryX=0;entryY=0.2;exitPerimeter=0;entryPerimeter=0;">
           <mxGeometry relative="1" as="geometry">
             <Array as="points">
-              <mxPoint x="485" y="860" />
-              <mxPoint x="790" y="860" />
+              <mxPoint x="674" y="722.8" />
+              <mxPoint x="674" y="863.2" />
             </Array>
           </mxGeometry>
         </mxCell>
-        <UserObject id="vWeb" label="Optional static mount&#10;frontend/build/web&#10;when built" mermaidId="n:Web" mermaidBaseStyle="fillColor=#F8FAFC;strokeColor=#475569;fontColor=#0F172A;strokeWidth=1.6;fontSize=14;whiteSpace=wrap;shadow=1;shadowOpacity=6;shadowOffsetX=3;shadowOffsetY=3;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;">
-          <mxCell parent="2" style="fillColor=#F8FAFC;strokeColor=#475569;fontColor=#0F172A;strokeWidth=1.6;fontSize=14;whiteSpace=wrap;shadow=1;shadowOpacity=6;shadowOffsetX=3;shadowOffsetY=3;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" vertex="1">
-            <mxGeometry x="974.0" y="104.0" width="214" height="98" as="geometry" />
-          </mxCell>
-        </UserObject>
-        <mxCell id="e18" edge="1" parent="2" value="" source="vWeb" target="vResults" style="edgeStyle=none;noEdgeStyle=1;rounded=1;strokeWidth=1.6;strokeColor=#334155;endArrow=block;endFill=1;fontSize=13;fontColor=#1E3A5F;labelBackgroundColor=#FFFFFF;exitX=0;exitY=0.5;entryX=1;entryY=0.5;exitPerimeter=0;entryPerimeter=0;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;dashed=1;">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <UserObject id="vcontract" label="shared/openapi_contract.yaml" mermaidId="n:contract" mermaidBaseStyle="fillColor=none;strokeColor=none;fontSize=13;fontStyle=1;fontColor=#1E3A5F;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;">
-          <mxCell parent="2" style="fillColor=none;strokeColor=none;fontSize=13;fontStyle=1;fontColor=#1E3A5F;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" vertex="1">
-            <mxGeometry x="499.0" y="266.0" width="276" height="28" as="geometry" />
-          </mxCell>
-        </UserObject>
-        <UserObject id="vCLI" label="Offline experiments" mermaidId="n:CLI" mermaidBaseStyle="verticalAlign=top;spacingTop=8;fillColor=#FFFFFF;strokeColor=#CBD5E1;fontColor=#1E3A5F;strokeWidth=1.6;fontSize=14;whiteSpace=wrap;shadow=1;shadowOpacity=6;shadowOffsetX=3;shadowOffsetY=3;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;shadow=0;strokeWidth=1;fontStyle=1;">
-          <mxCell parent="2" style="verticalAlign=top;spacingTop=8;fillColor=#FFFFFF;strokeColor=#CBD5E1;fontColor=#1E3A5F;strokeWidth=1.6;fontSize=14;whiteSpace=wrap;shadow=1;shadowOpacity=6;shadowOffsetX=3;shadowOffsetY=3;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;shadow=0;strokeWidth=1;fontStyle=1;" vertex="1">
-            <mxGeometry x="967.0" y="381.0" width="228" height="548" as="geometry" />
-          </mxCell>
-        </UserObject>
-        <UserObject id="vBench" label="run_benchmarks.py&#10;Paired seeds and&#10;shared evaluation cap" mermaidId="n:Bench" mermaidBaseStyle="fillColor=#F8FAFC;strokeColor=#475569;fontColor=#0F172A;strokeWidth=1.6;fontSize=14;whiteSpace=wrap;shadow=1;shadowOpacity=6;shadowOffsetX=3;shadowOffsetY=3;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;">
-          <mxCell parent="2" style="fillColor=#F8FAFC;strokeColor=#475569;fontColor=#0F172A;strokeWidth=1.6;fontSize=14;whiteSpace=wrap;shadow=1;shadowOpacity=6;shadowOffsetX=3;shadowOffsetY=3;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" vertex="1">
-            <mxGeometry x="983.5" y="432.0" width="195" height="84" as="geometry" />
-          </mxCell>
-        </UserObject>
-        <UserObject id="vPlots" label="plot_exporter.py&#10;Matplotlib figures&#10;at 300 DPI" mermaidId="n:Plots" mermaidBaseStyle="fillColor=#F8FAFC;strokeColor=#475569;fontColor=#0F172A;strokeWidth=1.6;fontSize=14;whiteSpace=wrap;shadow=1;shadowOpacity=6;shadowOffsetX=3;shadowOffsetY=3;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;">
-          <mxCell parent="2" style="fillColor=#F8FAFC;strokeColor=#475569;fontColor=#0F172A;strokeWidth=1.6;fontSize=14;whiteSpace=wrap;shadow=1;shadowOpacity=6;shadowOffsetX=3;shadowOffsetY=3;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" vertex="1">
-            <mxGeometry x="983.5" y="602.0" width="195" height="82" as="geometry" />
-          </mxCell>
-        </UserObject>
-        <UserObject id="vFiles" label="Experiment outputs&#10;CSV, Markdown&#10;and PNG files" mermaidId="n:Files" mermaidBaseStyle="fillColor=#F8FAFC;strokeColor=#475569;fontColor=#0F172A;strokeWidth=1.6;fontSize=14;whiteSpace=wrap;shadow=1;shadowOpacity=6;shadowOffsetX=3;shadowOffsetY=3;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;">
-          <mxCell parent="2" style="fillColor=#F8FAFC;strokeColor=#475569;fontColor=#0F172A;strokeWidth=1.6;fontSize=14;whiteSpace=wrap;shadow=1;shadowOpacity=6;shadowOffsetX=3;shadowOffsetY=3;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" vertex="1">
-            <mxGeometry x="983.5" y="799.0" width="195" height="88" as="geometry" />
-          </mxCell>
-        </UserObject>
-        <mxCell id="e19" edge="1" parent="2" value="" source="vBench" target="vPlots" style="edgeStyle=none;noEdgeStyle=1;rounded=1;strokeWidth=1.6;strokeColor=#334155;endArrow=block;endFill=1;fontSize=13;fontColor=#1E3A5F;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=1;entryX=0.5;entryY=0;exitPerimeter=0;entryPerimeter=0;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="e20" edge="1" parent="2" value="" source="vPlots" target="vFiles" style="edgeStyle=none;noEdgeStyle=1;rounded=1;strokeWidth=1.6;strokeColor=#334155;endArrow=block;endFill=1;fontSize=13;fontColor=#1E3A5F;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=1;entryX=0.5;entryY=0;exitPerimeter=0;entryPerimeter=0;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="e21" edge="1" parent="2" value="" source="vBench" target="vEngine" style="edgeStyle=none;noEdgeStyle=1;rounded=1;strokeWidth=1.6;strokeColor=#334155;endArrow=block;endFill=1;fontSize=13;fontColor=#1E3A5F;labelBackgroundColor=#FFFFFF;exitX=0;exitY=0.5;entryX=0.5;entryY=0;exitPerimeter=0;entryPerimeter=0;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;dashed=1;">
+        <mxCell id="Bench-Engine" source="Bench" target="Engine" parent="1" edge="1" value="" style="edgeStyle=none;rounded=0;endArrow=open;endSize=9;endFill=0;jumpStyle=arc;jumpSize=9;strokeWidth=1.9;strokeColor=#344554;fontFamily=Arial;fontSize=17;fontColor=#182432;labelBackgroundColor=#FFFFFF;exitX=0;exitY=0.2;entryX=0.12;entryY=1;exitPerimeter=0;entryPerimeter=0;">
           <mxGeometry relative="1" as="geometry">
             <Array as="points">
-              <mxPoint x="958" y="474" />
-              <mxPoint x="958" y="647" />
-              <mxPoint x="485" y="647" />
+              <mxPoint x="327" y="1061.2" />
+              <mxPoint x="327" y="776" />
+              <mxPoint x="390.56" y="776" />
             </Array>
           </mxGeometry>
         </mxCell>
-        <UserObject id="vnote" label="The Flutter client reads job snapshots through HTTP. Benchmark figures are produced by a separate Python command." mermaidId="n:note" mermaidBaseStyle="fillColor=none;strokeColor=none;fontSize=14;fontStyle=0;fontColor=#1E3A5F;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;">
-          <mxCell parent="2" style="fillColor=none;strokeColor=none;fontSize=14;fontStyle=0;fontColor=#1E3A5F;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" vertex="1">
-            <mxGeometry x="25.0" y="1061.0" width="1170" height="40" as="geometry" />
-          </mxCell>
-        </UserObject>
       </root>
     </mxGraphModel>
   </diagram>
