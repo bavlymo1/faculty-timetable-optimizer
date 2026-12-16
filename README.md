@@ -35,6 +35,40 @@ The optimizer first minimizes clashes involving lecturers, rooms and mandatory g
 
 ## Development checks
 
+### Application screenshots
+
+The SWE Faculty sample places 55 sessions across four teaching days.
+
+![Optimized weekly timetable with zero clashes and no idle slots](docs/screenshots/optimized-timetable.png)
+
+<details>
+<summary>Configure and run a comparison</summary>
+
+![SWE Faculty courses and teaching resources](docs/screenshots/problem-setup.png)
+
+![GA and MA settings for the paired run](docs/screenshots/algorithm-settings.png)
+
+![Live fitness history while GA runs and MA waits](docs/screenshots/live-progress.png)
+
+![Hard violations, soft penalties and execution times in the live comparison](docs/screenshots/convergence.png)
+
+</details>
+
+<details>
+<summary>Inspect timetable conflicts and scores from the original report</summary>
+
+These screenshots come from the report run. Its scores and timings differ from the live comparison above.
+
+![GA timetable with conflicting sessions outlined in red](docs/screenshots/ga-conflicts.png)
+
+![Hard and soft constraint breakdown](docs/screenshots/constraint-analysis.png)
+
+![GA and MA scores in the report run](docs/screenshots/algorithm-comparison.png)
+
+</details>
+
+### Run checks
+
 Use Python 3.13 and Flutter 3.50.1 to match the Docker build. From the repository root in PowerShell run the following commands.
 
 ```powershell
